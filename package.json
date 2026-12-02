@@ -12,7 +12,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test --import ./tests/bootstrap.mjs \"tests/**/*.test.ts\""
   },
   "dependencies": {
     "next": "^16.4.6",
@@ -28,6 +29,7 @@
     "eslint-config-next": "^16.4.6",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
+    "tsx": "4.23.15",
     "typescript": "^6.0.2"
   }
 }

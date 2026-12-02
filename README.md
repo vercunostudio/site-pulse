@@ -34,6 +34,7 @@ default (`AUDITS_ENABLED=false`) dan CTA konsultasi nonaktif bila `CONSULTATION_
 | `npm run start` | `next start` | Menjalankan hasil build produksi |
 | `npm run lint` | `eslint .` | Lint (flat config ESLint; `next lint` sudah dihapus di Next 16) |
 | `npm run typecheck` | `tsc --noEmit` | Pemeriksaan tipe, TypeScript strict |
+| `npm run test` | `tsx --test --import ./tests/bootstrap.mjs "tests/**/*.test.ts"` | Seluruh unit test backend lewat `node:test` (runner `tsx` 4.23.15, dipatok) |
 
 ## Struktur WP01
 
@@ -51,3 +52,13 @@ menjadi acuan arah visual akhir. Token warna mengikuti `docs/DESIGN_DIRECTION.md
 - Semua variabel di `.env.example` bersifat server-only; tidak ada `NEXT_PUBLIC_*`.
 - Preview dan Production memakai keyspace Redis serta credential terpisah (lihat
   `docs/ARCHITECTURE.md`). Provisioning dilakukan di paket berikutnya setelah otorisasi.
+
+## Pengujian
+
+`npm test` adalah satu-satunya cara kanonis menjalankan unit test backend. Ia memakai
+`node:test` melalui runner `tsx` (dipatok di `devDependencies`) dan memuat
+`tests/bootstrap.mjs` yang (1) memetakan `server-only` ke modul kosong Next dan (2)
+memasang guard jaringan offline: setiap percobaan socket, HTTP(S), DNS, atau `fetch`
+yang keluar dari proses test langsung gagal. Network asli dalam test hanya boleh lewat
+seam yang disuntikkan (`PsiRequest` pada adapter PSI atau resolver pengganti WP02).
+Jangan melewati atau melemahkan guard; jalankan test tanpa credential API.

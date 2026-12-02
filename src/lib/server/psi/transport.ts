@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { get } from 'node:https';
+import https from 'node:https';
 import type { IncomingHttpHeaders, RequestOptions } from 'node:http';
 import { Writable, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -27,7 +27,10 @@ export type PsiRequest = (
 const requestGoogle: PsiRequest = (endpoint, options) =>
   new Promise((resolve, reject) => {
     // https.get does not follow redirects or use the Next.js fetch cache and tracing.
-    get(endpoint, options, (response) => {
+    // Late-bound property access (not a static named import) so test doubles
+    // and the offline network guard in tests/bootstrap.mjs are consulted at
+    // call time. Production behavior is unchanged.
+    https.get(endpoint, options, (response) => {
       resolve({ statusCode: response.statusCode, headers: response.headers, body: response });
     }).once('error', reject);
   });
