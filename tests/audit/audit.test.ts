@@ -6,7 +6,6 @@ import {
   RECOMMENDATION_LIMIT,
   buildAuditSnapshot,
   computeHealth,
-  displayScore,
   selectRecommendations,
   type AuditInput,
 } from '../../src/lib/audit';
