@@ -22,6 +22,33 @@ test('concurrent duplicate requests admit exactly once and conflict afterwards',
   assert.equal(fake.counter(minuteCounterKey), 1);
 });
 
+test('a mismatched reservation token fails closed while concurrent duplicates still conflict', async () => {
+  const { fake } = makeStore();
+  const { store } = makeStore({ executor: async (command) => {
+    const result = await fake.executor(command);
+    if (!Array.isArray(result) || result[0] !== 0) return result;
+    const submitted = String(command[8]);
+    assert.deepEqual(result, [0, submitted]);
+    const mismatched = (submitted.startsWith('A') ? 'B' : 'A') + submitted.slice(1);
+    return [0, mismatched];
+  } });
+
+  const url = urlVariant(0);
+  const [first, second] = await Promise.allSettled([
+    store.admitAudit({ canonicalUrl: url }), store.admitAudit({ canonicalUrl: url }),
+  ]);
+  assert.equal(first.status, 'rejected');
+  if (first.status === 'rejected') {
+    assert.ok(first.reason instanceof StoreError);
+    assert.equal(first.reason.kind, 'ambiguous');
+  }
+  assert.deepEqual(second, { status: 'fulfilled', value: { outcome: 'lease_conflict' } });
+  assert.equal(fake.commands.length, 2);
+  const [, , , , lease, minute, day, host, token] = fake.commands[0];
+  assert.equal(fake.get(String(lease)), token);
+  for (const key of [minute, day, host]) assert.equal(fake.counter(String(key)), 1);
+});
+
 test('global minute budget: five admitted, sixth limited, window reset restores access', async () => {
   const { store, fake, advance } = makeStore();
   for (let index = 0; index < 5; index += 1) {
@@ -65,6 +92,36 @@ test('hostname-day cap: ten audits per host, eleventh limited, other hosts unaff
   assert.deepEqual(blocked, { outcome: 'rate_limited', budget: 'host' });
   const otherHost = await store.admitAudit({ canonicalUrl: 'https://other-fixture.dev/' });
   assert.equal(otherHost.outcome, 'admitted');
+});
+
+test('hostname quota uses a new UTC key at midnight while the old key still has TTL', async () => {
+  const { store, fake, nowMs, advance } = makeStore();
+  advance(Date.UTC(2026, 11, 1, 23, 58) - nowMs);
+  for (let index = 0; index < 10; index += 1) {
+    if (index === 5) advance(60_000);
+    assert.equal((await store.admitAudit({ canonicalUrl: urlVariant(index) })).outcome, 'admitted');
+  }
+  const oldHostKey = String(fake.commands[0][7]);
+  assert.match(oldHostKey, /^test:host:2026-12-01:[A-Za-z0-9_-]{43}$/);
+  advance(60_000);
+  const firstNewDay = await store.admitAudit({ canonicalUrl: urlVariant(10) });
+  assert.equal(firstNewDay.outcome, 'admitted');
+  const newHostKey = String(fake.commands.at(-1)?.[7]);
+  assert.match(newHostKey, /^test:host:2026-12-02:[A-Za-z0-9_-]{43}$/);
+  assert.equal(fake.counter(oldHostKey), 10);
+  assert.equal(fake.counter(newHostKey), 1);
+
+  advance(6_000);
+  assert.equal(fake.get(oldHostKey), null);
+  assert.equal(fake.counter(newHostKey), 1);
+  for (let index = 11; index < 20; index += 1) {
+    if (index === 15) advance(60_000);
+    assert.equal((await store.admitAudit({ canonicalUrl: urlVariant(index) })).outcome, 'admitted');
+  }
+  advance(60_000);
+  assert.deepEqual(await store.admitAudit({ canonicalUrl: urlVariant(20) }), {
+    outcome: 'rate_limited', budget: 'host',
+  });
 });
 
 test('rejected admissions never consume budget', async () => {
@@ -124,7 +181,7 @@ test('committed snapshots serve from cache for 15 minutes, then expire', async (
 test('committing with the wrong token writes nothing', async () => {
   const { store } = makeStore();
   const url = urlVariant(0);
-  const decision = await store.admitAudit({ canonicalUrl: url });
+  await store.admitAudit({ canonicalUrl: url });
   const outcome = await store.completeAudit({
     canonicalUrl: url, leaseToken: 'wrong-token', snapshot: completeSnapshot(),
   });

@@ -150,7 +150,7 @@ export function createAuditStore(config: AuditStoreConfig): AuditStore {
       const ms = now();
       const minute = minuteWindow(ms);
       const day = utcDay(ms);
-      const hostKey = key(`host:${hostCapHmac(crypto, hostnameOf(canonicalUrl))}`);
+      const hostKey = key(`host:${day.date}:${hostCapHmac(crypto, hostnameOf(canonicalUrl))}`);
       const token = crypto.randomToken();
       const result = evalResult(await exec([
         'EVAL', ADMISSION_SCRIPT, '5',
@@ -160,7 +160,9 @@ export function createAuditStore(config: AuditStoreConfig): AuditStore {
         AUDITS_PER_MINUTE, AUDITS_PER_DAY, AUDITS_PER_HOSTNAME_DAY,
       ]));
       const [code, payload] = result as [unknown, unknown];
-      if (code === 0 && typeof payload === 'string') return { outcome: 'admitted', leaseToken: payload };
+      if (code === 0 && result.length === 2 && payload === token) {
+        return { outcome: 'admitted', leaseToken: token };
+      }
       if (code === 2) return { outcome: 'lease_conflict' };
       if (code === 3 && (payload === 'minute' || payload === 'day' || payload === 'host')) {
         return { outcome: 'rate_limited', budget: payload };

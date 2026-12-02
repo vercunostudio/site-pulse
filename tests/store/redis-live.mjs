@@ -22,6 +22,7 @@ if (!process.env.REDIS_LIVE_URL) {
 
 const { ADMISSION_SCRIPT, COMMIT_SCRIPT, RELEASE_SCRIPT, SHARE_SCRIPT, IP_LIMIT_SCRIPT } =
   await import('../../src/lib/server/store/scripts.ts');
+const { createAuditStore, StoreError } = await import('../../src/lib/server/store/index.ts');
 
 const url = new URL(process.env.REDIS_LIVE_URL);
 
@@ -136,15 +137,48 @@ const check = (name, fn) => scenarios.push({ name, fn });
 check('ADMISSION_SCRIPT atomicity under true concurrency', async () => {
   const keys = [NK('cache', 'c'), NK('lease', 'c'), NK('gmin', 'c'), NK('gday', 'c'), NK('host', 'c')];
   await cmd('DEL', ...keys);
-  const races = await Promise.all(Array.from({ length: 20 }, () => ADMIT(...keys, 'tok')));
+  const races = await Promise.all(Array.from({ length: 20 }, (_, index) => ADMIT(...keys, `tok-${index}`)));
   const admitted = races.filter((result) => result[0] === 0);
   const conflicts = races.filter((result) => result[0] === 2);
   assert.equal(admitted.length, 1, `exactly one admission, got ${admitted.length}`);
   assert.equal(conflicts.length, 19);
-  assert.equal(await cmd('GET', NK('lease', 'c')), 'tok');
+  assert.deepEqual(admitted[0], [0, `tok-${races.indexOf(admitted[0])}`]);
+  assert.equal(await cmd('GET', NK('lease', 'c')), admitted[0][1]);
   assert.equal(await getInt(NK('gmin', 'c')), 1);
   assert.equal(await getInt(NK('gday', 'c')), 1);
   assert.equal(await getInt(NK('host', 'c')), 1);
+});
+
+check('store rejects a mismatched reply and uses a fresh hostname budget at UTC midnight', async () => {
+  let now = Date.UTC(2026, 11, 1, 23, 59);
+  let corruptReply = true;
+  let oldHostKey;
+  const store = createAuditStore({
+    namespace: 'wp05-integration',
+    restUrl: 'https://store-test.invalid',
+    restToken: 'offline-store-token',
+    hmacSecret: 'disposable-integration-store-secret',
+    now: () => now,
+    executor: async (command) => {
+      const result = await cmd(...command);
+      if (corruptReply && command[1] === ADMISSION_SCRIPT) {
+        corruptReply = false;
+        oldHostKey = command[7];
+        assert.deepEqual(result, [0, command[8]]);
+        await cmd('SET', oldHostKey, 10, 'EX', 65);
+        return [0, 'mismatched'];
+      }
+      return result;
+    },
+  });
+
+  const canonicalUrl = 'https://fixture-site.dev/before';
+  await assert.rejects(store.admitAudit({ canonicalUrl }), (error) =>
+    error instanceof StoreError && error.kind === 'ambiguous');
+  assert.deepEqual(await store.admitAudit({ canonicalUrl }), { outcome: 'lease_conflict' });
+  now += 60_000;
+  assert.equal((await store.admitAudit({ canonicalUrl: 'https://fixture-site.dev/after' })).outcome, 'admitted');
+  assert.equal(await getInt(oldHostKey), 10);
 });
 
 check('minute/day/host budgets reject at the exact configured caps', async () => {

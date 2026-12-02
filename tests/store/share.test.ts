@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { SHARE_TTL_SECONDS, StoreError } from '../../src/lib/server/store';
 import { SHARE_SCRIPT } from '../../src/lib/server/store/scripts';
-import { completeSnapshot, makeStore, urlVariant } from './helpers';
+import { completeSnapshot, makeStore } from './helpers';
 
 test('created shares use the documented ID format and seven-day expiry', async () => {
   const { store, nowMs } = makeStore();
