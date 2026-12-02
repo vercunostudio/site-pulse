@@ -1,0 +1,30 @@
+{
+  "analysisUTCTimestamp": "2026-11-10T15:30:10+07:00",
+  "lighthouseResult": {
+    "lighthouseVersion": "13.2.0",
+    "fetchTime": "2026-02-31T08:30:09Z",
+    "finalUrl": "http://fixture-site.dev/public?synthetic=hidden",
+    "categories": {
+      "performance": { "score": 0 },
+      "accessibility": { "score": "0.95" },
+      "seo": { "score": null }
+    },
+    "audits": {
+      "largest-contentful-paint": {
+        "scoreDisplayMode": "error",
+        "score": 0,
+        "numericValue": 4000,
+        "numericUnit": "millisecond"
+      },
+      "cumulative-layout-shift": {
+        "scoreDisplayMode": "numeric",
+        "score": 2,
+        "numericValue": 0.15,
+        "numericUnit": "millisecond"
+      },
+      "image-alt": { "scoreDisplayMode": "manual", "score": 0 },
+      "is-on-https": { "scoreDisplayMode": "binary", "score": 0 },
+      "has-hsts": { "scoreDisplayMode": "informative", "score": 1 }
+    }
+  }
+}
