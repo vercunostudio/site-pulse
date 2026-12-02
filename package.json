@@ -1,0 +1,33 @@
+{
+  "name": "sitepulse",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SitePulse — public single-page website audit by VERCUNO (Kai Launchpad Season 1 MVP).",
+  "engines": {
+    "node": "22.x"
+  },
+  "packageManager": "npm@10.9.9",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.16.0",
+    "eslint-config-next": "^16.4.6",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.2"
+  }
+}

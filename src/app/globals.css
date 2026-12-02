@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens from docs/DESIGN_DIRECTION.md (Digital Diagnostic Instrument).
+ * The shell below is temporary scaffolding for WP01; the final layout,
+ * typography wiring (next/font) and page design arrive with WP06D/WP06E.
+ */
+@theme {
+  --color-midnight: #090c12;
+  --color-electric: #205bff;
+  --color-ivory: #f5f4ed;
+  --color-cantaloupe: #ff965c;
+
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}
