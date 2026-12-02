@@ -1,0 +1,65 @@
+.instrument {
+  --grid-cell: 16px;
+  --grid-major: calc(5 * var(--grid-cell));
+  --grid-minor-ink: color-mix(in srgb, var(--color-electric, #205bff) 9%, transparent);
+  --grid-major-ink: color-mix(in srgb, var(--color-electric, #205bff) 16%, transparent);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout paint;
+  mask-image: linear-gradient(105deg, #0004 4%, #0007 43%, #000 78%);
+}
+
+.instrument::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background-image:
+    linear-gradient(to right, var(--grid-major-ink) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-major-ink) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-minor-ink) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-minor-ink) 1px, transparent 1px);
+  background-size:
+    var(--grid-major) var(--grid-major), var(--grid-major) var(--grid-major),
+    var(--grid-cell) var(--grid-cell), var(--grid-cell) var(--grid-cell);
+}
+
+.trace {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fallback {
+  position: absolute;
+  top: 67%;
+  right: 17%;
+  width: 25%;
+  border-block-start: 1px solid var(--color-electric, #205bff);
+  opacity: 0.42;
+  mask-image: linear-gradient(to right, transparent, #000);
+}
+
+.trace[data-ecg-ready] + .fallback {
+  display: none;
+}
+
+@media (width < 640px) {
+  .instrument {
+    --grid-cell: 12px;
+    mask-image: linear-gradient(to bottom, #0003 10%, #0007 43%, #000 77%);
+  }
+
+  .fallback {
+    top: 70%;
+  }
+}
+
+@media (width < 360px) {
+  .fallback {
+    top: 78%;
+  }
+}
