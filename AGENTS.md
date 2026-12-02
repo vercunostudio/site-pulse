@@ -15,3 +15,7 @@ SitePulse adalah audit satu halaman publik untuk Kai Launchpad Season 1. Gunakan
 - Skor dan rekomendasi inti deterministik. Tampilkan `unavailable` dengan alasannya. Demo memakai fixture berlabel. Share harus opt-in, unlisted, immutable, dan berakhir setelah tujuh hari. AI opsional dan mati secara default.
 - Status audit berasal dari lifecycle request. ECG dan ASCII adalah dekorasi yang bisa dijeda. Verifikasi desktop, tablet dan mobile, keyboard, dan reduced motion sesuai gate visual.
 - Jalankan cek acceptance paket. Catat perintah yang benar-benar berjalan, hasil, bukti, asumsi dan blocker. Jangan menghapus assertion untuk meluluskan tes. Minta otorisasi sebelum commit, push, deploy produksi, provisioning, pembayaran, perubahan credential atau perubahan konfigurasi global.
+
+## Pengujian
+
+Perintah kanonis: `npm test` (`tsx --test --import ./tests/bootstrap.mjs "tests/**/*.test.ts"`). Runner `tsx` dipatok di `devDependencies`; jangan memanggil `node --test` langsung (import direktori TS dan JSON tanpa atribut tidak didukung Node ESM murni). `tests/bootstrap.mjs` memetakan `server-only` dan memasang guard jaringan offline yang menggagalkan setiap panggilan keluar (HTTP(S), socket, DNS, `fetch`) dari proses test — semua test harus offline dan network hanya lewat seam yang disuntikkan seperti `PsiRequest`. Test tidak memerlukan credential API; jangan menonaktifkan guard atau menghapus assertion untuk meluluskan tes.

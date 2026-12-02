@@ -1,0 +1,51 @@
+{
+  "analysisUTCTimestamp": "2026-11-10T08:30:10Z",
+  "loadingExperience": { "metrics": { "LARGEST_CONTENTFUL_PAINT_MS": { "percentile": 9999 } } },
+  "lighthouseResult": {
+    "lighthouseVersion": "13.2.0",
+    "fetchTime": "2026-11-10T08:30:09.123Z",
+    "requestedUrl": "https://fixture-site.dev/guide",
+    "mainDocumentUrl": "https://www.fixture-site.dev/guide?synthetic=hidden",
+    "finalUrl": "https://www.fixture-site.dev/guide",
+    "finalDisplayedUrl": "https://www.fixture-site.dev/guide#synthetic",
+    "categories": {
+      "performance": { "score": 0.834 },
+      "accessibility": { "score": 0.91 },
+      "seo": { "score": 1 },
+      "best-practices": { "score": 0.72 },
+      "pwa": { "score": 1 }
+    },
+    "audits": {
+      "largest-contentful-paint": {
+        "scoreDisplayMode": "numeric",
+        "score": 0.83,
+        "numericValue": 2114.25,
+        "numericUnit": "millisecond",
+        "displayValue": "2.1 s"
+      },
+      "cumulative-layout-shift": {
+        "scoreDisplayMode": "numeric",
+        "score": 1,
+        "numericValue": 0,
+        "numericUnit": "unitless"
+      },
+      "total-blocking-time": {
+        "scoreDisplayMode": "numeric",
+        "score": 1,
+        "numericValue": 0,
+        "numericUnit": "millisecond"
+      },
+      "image-alt": {
+        "scoreDisplayMode": "binary",
+        "score": 0,
+        "details": { "items": [{ "snippet": "<img src=\"synthetic\">" }] }
+      },
+      "color-contrast": { "scoreDisplayMode": "binary", "score": 1 },
+      "document-title": { "scoreDisplayMode": "binary", "score": 1 },
+      "meta-description": { "scoreDisplayMode": "binary", "score": 0 },
+      "is-on-https": { "scoreDisplayMode": "binary", "score": 1 },
+      "has-hsts": { "scoreDisplayMode": "informative", "score": 0 },
+      "unlisted-audit": { "scoreDisplayMode": "binary", "score": 0 }
+    }
+  }
+}
