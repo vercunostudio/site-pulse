@@ -1,0 +1,275 @@
+/**
+ * REAL-REDIS EVAL VERIFICATION — explicitly NOT part of `npm test`.
+ *
+ * Runs the actual Lua scripts from src/lib/server/store/scripts.ts against a
+ * disposable local Redis (docker redis:7-alpine, loopback only). This proves
+ * real EVAL atomicity, TTL and stale-token semantics; the offline fake in
+ * fake-redis.ts only mirrors them. Upstash REST transport itself is verified
+ * later at WP09 with an authorized test database.
+ *
+ * Usage:
+ *   REDIS_LIVE_URL=redis://:password@127.0.0.1:16379/0 \
+ *     node --import tsx tests/store/redis-live.mjs
+ * Exits non-zero if REDIS_LIVE_URL is unset, so it can never run by accident.
+ */
+import assert from 'node:assert/strict';
+import net from 'node:net';
+
+if (!process.env.REDIS_LIVE_URL) {
+  console.error('redis-live: REDIS_LIVE_URL is required (disposable local Redis only).');
+  process.exit(1);
+}
+
+const { ADMISSION_SCRIPT, COMMIT_SCRIPT, RELEASE_SCRIPT, SHARE_SCRIPT, IP_LIMIT_SCRIPT } =
+  await import('../../src/lib/server/store/scripts.ts');
+
+const url = new URL(process.env.REDIS_LIVE_URL);
+
+// --- Minimal binary-safe RESP client (no new dependencies) -------------------
+function createRespClient({ host, port }) {
+  const socket = net.connect({ host, port });
+  socket.setNoDelay(true);
+  const queue = [];
+  let buffer = Buffer.alloc(0);
+  socket.on('error', (error) => { for (const entry of queue.splice(0)) entry.reject(error); });
+
+  // Cursor-based RESP reply parser: returns [value, bytesConsumed] or null
+  // when more bytes are needed.
+  function readReplyAt(start) {
+    if (start >= buffer.length) return null;
+    const type = String.fromCharCode(buffer[start]);
+    const lineEnd = buffer.indexOf('\r\n', start);
+    if (lineEnd === -1) return null;
+    const head = buffer.subarray(start + 1, lineEnd).toString();
+    if (type === '+') return [head, lineEnd + 2];
+    if (type === ':') return [Number(head), lineEnd + 2];
+    if (type === '-') throw new Error(head);
+    if (type === '$') {
+      const length = Number(head);
+      if (length === -1) return [null, lineEnd + 2];
+      const total = lineEnd + 2 + length + 2;
+      if (buffer.length < total) return null;
+      return [buffer.subarray(lineEnd + 2, lineEnd + 2 + length).toString(), total];
+    }
+    if (type === '*') {
+      const count = Number(head);
+      if (count === -1) return [null, lineEnd + 2];
+      let cursor = lineEnd + 2;
+      const parts = [];
+      for (let index = 0; index < count; index += 1) {
+        const parsed = readReplyAt(cursor);
+        if (parsed === null) return null;
+        const [value, consumed] = parsed;
+        parts.push(value);
+        cursor = consumed;
+      }
+      return [parts, cursor];
+    }
+    throw new Error(`Unknown RESP type ${type}`);
+  }
+
+  socket.on('data', (chunk) => {
+    buffer = Buffer.concat([buffer, chunk]);
+    for (;;) {
+      if (queue.length === 0) return;
+      let parsed;
+      try {
+        parsed = readReplyAt(0);
+      } catch (error) {
+        buffer = Buffer.alloc(0);
+        queue.shift().reject(error);
+        continue;
+      }
+      if (parsed === null) return;
+      const [value, consumed] = parsed;
+      buffer = buffer.subarray(consumed);
+      queue.shift().resolve(value);
+    }
+  });
+
+  function encode(args) {
+    let out = `*${args.length}\r\n`;
+    for (const arg of args) {
+      const bytes = Buffer.isBuffer(arg) ? arg : Buffer.from(String(arg), 'utf8');
+      out += `$${bytes.length}\r\n`;
+      out += bytes.toString('binary') + '\r\n';
+    }
+    return Buffer.from(out, 'binary');
+  }
+
+  return {
+    connect: () => new Promise((resolve, reject) => {
+      socket.once('connect', resolve);
+      socket.once('error', reject);
+    }),
+    async run(...args) {
+      return new Promise((resolve, reject) => {
+        queue.push({ resolve, reject });
+        socket.write(encode(args));
+      });
+    },
+    close: () => socket.end(),
+  };
+}
+
+const redis = createRespClient({ host: url.hostname, port: Number(url.port) || 6379 });
+await redis.connect();
+if (url.password) await redis.run('AUTH', decodeURIComponent(url.password));
+await redis.run('SELECT', url.pathname.replace('/', '') || '0');
+await redis.run('FLUSHDB');
+const cmd = (...args) => redis.run(...args);
+
+// --- Scenarios (real EVAL against real redis-server) -------------------------
+const NK = (prefix, id) => `wp05:${prefix}:${id}`;
+// Redis GET returns bulk strings; counters need Number() for assertions.
+const getInt = async (key) => {
+  const value = await cmd('GET', key);
+  return value === null ? null : Number(value);
+};
+const ADMIT = (cacheKey, leaseKey, minuteKey, dayKey, hostKey, token, maxMinute = 5, maxDay = 100, maxHost = 10) =>
+  cmd('EVAL', ADMISSION_SCRIPT, '5', cacheKey, leaseKey, minuteKey, dayKey, hostKey,
+    token, 120, 86400, 86400, maxMinute, maxDay, maxHost);
+
+const scenarios = [];
+const check = (name, fn) => scenarios.push({ name, fn });
+
+check('ADMISSION_SCRIPT atomicity under true concurrency', async () => {
+  const keys = [NK('cache', 'c'), NK('lease', 'c'), NK('gmin', 'c'), NK('gday', 'c'), NK('host', 'c')];
+  await cmd('DEL', ...keys);
+  const races = await Promise.all(Array.from({ length: 20 }, () => ADMIT(...keys, 'tok')));
+  const admitted = races.filter((result) => result[0] === 0);
+  const conflicts = races.filter((result) => result[0] === 2);
+  assert.equal(admitted.length, 1, `exactly one admission, got ${admitted.length}`);
+  assert.equal(conflicts.length, 19);
+  assert.equal(await cmd('GET', NK('lease', 'c')), 'tok');
+  assert.equal(await getInt(NK('gmin', 'c')), 1);
+  assert.equal(await getInt(NK('gday', 'c')), 1);
+  assert.equal(await getInt(NK('host', 'c')), 1);
+});
+
+check('minute/day/host budgets reject at the exact configured caps', async () => {
+  const keys = (id) => [NK('cache', id), NK('lease', id), NK('gmin', 'cap'), NK('gday', 'cap'), NK('host', 'caph')];
+  await cmd('DEL', ...keys('m0'), NK('gmin', 'cap'), NK('gday', 'cap'), NK('host', 'caph'));
+  for (let index = 0; index < 5; index += 1) {
+    const result = await ADMIT(...keys(`m${index}`), 'tok');
+    assert.equal(result[0], 0, `admission ${index}`);
+  }
+  assert.deepEqual(await ADMIT(...keys('m-over'), 'tok'), [3, 'minute']);
+  // Fresh minute window: only the day budget can reject now.
+  await cmd('DEL', NK('gmin', 'cap'));
+  await cmd('SET', NK('gday', 'cap'), '100', 'EX', 86400);
+  assert.deepEqual(await ADMIT(...keys('d-over'), 'tok'), [3, 'day']);
+  await cmd('DEL', NK('gmin', 'cap'));
+  await cmd('SET', NK('gday', 'cap'), '50', 'EX', 86400);
+  await cmd('SET', NK('host', 'caph'), '10', 'EX', 86400);
+  assert.deepEqual(await ADMIT(...keys('h-over'), 'tok'), [3, 'host']);
+});
+
+check('cache repopulation short-circuits admission into a hit without charging', async () => {
+  const keys = [NK('cache-hit', 'x'), NK('lease-hit', 'x'), NK('gmin-hit', 'x'), NK('gday-hit', 'x'), NK('host-hit', 'x')];
+  await cmd('DEL', ...keys);
+  await cmd('SET', NK('cache-hit', 'x'), '{"schemaVersion":1}', 'EX', 900);
+  const result = await ADMIT(...keys, 'tok');
+  assert.equal(result[0], 1);
+  assert.equal(result[1], '{"schemaVersion":1}');
+  assert.equal(await getInt(NK('gmin-hit', 'x')), null);
+  assert.equal(await cmd('GET', NK('lease-hit', 'x')), null);
+});
+
+check('COMMIT_SCRIPT token compare: correct commits, wrong token writes nothing', async () => {
+  await cmd('DEL', NK('lease-c', '1'), NK('cache-c', '1'));
+  await cmd('SET', NK('lease-c', '1'), 'good', 'EX', 125);
+  assert.equal(await cmd('EVAL', COMMIT_SCRIPT, '2', NK('lease-c', '1'), NK('cache-c', '1'), 'good', 'payload', 900), 1);
+  assert.equal(await cmd('GET', NK('cache-c', '1')), 'payload');
+  assert.equal(await cmd('GET', NK('lease-c', '1')), null);
+  assert.equal(await cmd('EVAL', COMMIT_SCRIPT, '2', NK('lease-c', '1'), NK('cache-c', '1'), 'stale', 'x', 900), 0);
+  assert.equal(await cmd('GET', NK('cache-c', '1')), 'payload');
+});
+
+check('lease TTL expiry frees the URL and the old token goes stale', async () => {
+  await cmd('DEL', NK('lease-t', '1'), NK('cache-t', '1'));
+  await cmd('SET', NK('lease-t', '1'), 'old', 'PX', 300);
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  assert.equal(await cmd('GET', NK('lease-t', '1')), null);
+  assert.equal(await cmd('EVAL', RELEASE_SCRIPT, '1', NK('lease-t', '1'), 'old'), 0);
+  // After expiry a fresh admission succeeds (no lingering lease conflict).
+  const keys = [NK('cache-t', '1'), NK('lease-t', '1'), NK('gmin-t', '1'), NK('gday-t', '1'), NK('host-t', '1')];
+  await cmd('DEL', ...keys);
+  assert.equal((await ADMIT(...keys, 'new')).length, 2);
+});
+
+check('RELEASE_SCRIPT never refunds charged counters', async () => {
+  await cmd('SET', NK('lease-r', '1'), 'tok', 'EX', 125);
+  await cmd('SET', NK('gmin-r', '1'), '3', 'EX', 120);
+  assert.equal(await cmd('EVAL', RELEASE_SCRIPT, '1', NK('lease-r', '1'), 'tok'), 1);
+  assert.equal(await getInt(NK('gmin-r', '1')), 3);
+});
+
+check('counter TTLs actually expire (real TTL semantics)', async () => {
+  await cmd('DEL', NK('gmin-ttl', '1'));
+  await cmd('INCR', NK('gmin-ttl', '1'));
+  await cmd('EXPIRE', NK('gmin-ttl', '1'), 1);
+  assert.equal(await cmd('TTL', NK('gmin-ttl', '1')), 1);
+  await new Promise((resolve) => setTimeout(resolve, 1400));
+  assert.equal(await cmd('GET', NK('gmin-ttl', '1')), null);
+});
+
+check('SHARE_SCRIPT: cap, NX immutability, seven-day TTL', async () => {
+  await cmd('DEL', NK('sday-s', '1'), NK('share-s', '1'), NK('sday-s', '2'), NK('share-s', '2'));
+  const share = (dayKey, shareKey, payload) =>
+    cmd('EVAL', SHARE_SCRIPT, '2', dayKey, shareKey, 86400, 2, 604800, payload);
+  assert.equal(await share(NK('sday-s', '1'), NK('share-s', 'a'), 'snap-1'), 1);
+  assert.equal(await share(NK('sday-s', '1'), NK('share-s', 'b'), 'snap-2'), 1);
+  assert.equal(await share(NK('sday-s', '1'), NK('share-s', 'c'), 'snap-3'), 0); // day cap = 2
+  assert.equal(await cmd('GET', NK('share-s', 'a')), 'snap-1');
+  await cmd('SET', NK('share-s', '2'), 'original', 'EX', 604800);
+  assert.equal(await share(NK('sday-s', '2'), NK('share-s', '2'), 'other'), -1); // NX collision
+  assert.equal(await cmd('GET', NK('share-s', '2')), 'original');
+  const ttl = await cmd('TTL', NK('share-s', 'a'));
+  assert.ok(ttl > 604700 && ttl <= 604800, `share TTL ~7 days, got ${ttl}`);
+});
+
+check('IP_LIMIT_SCRIPT fixed window: 3 allowed, 4th rejected, rejections counted', async () => {
+  await cmd('DEL', NK('ip', 'w1'));
+  for (let index = 0; index < 3; index += 1) {
+    assert.equal(await cmd('EVAL', IP_LIMIT_SCRIPT, '1', NK('ip', 'w1'), 3, 600), 1);
+  }
+  assert.equal(await cmd('EVAL', IP_LIMIT_SCRIPT, '1', NK('ip', 'w1'), 3, 600), 0);
+  assert.equal(await getInt(NK('ip', 'w1')), 4);
+  const ttl = await cmd('TTL', NK('ip', 'w1'));
+  assert.ok(ttl > 0 && ttl <= 600, `window TTL set once, got ${ttl}`);
+});
+
+check('a runtime error inside a script does not roll back earlier writes', async () => {
+  // Corrupt the day counter so its INCR fails mid-script: the minute INCR and
+  // its TTL already happened and must persist (Redis scripts are atomic in
+  // isolation but NOT transactional on runtime errors). No lease is written,
+  // the caller sees a failure and never calls the provider — fail closed.
+  const keys = [NK('cache-err', 'e'), NK('lease-err', 'e'), NK('gmin-err', 'e'), NK('gday-err', 'e'), NK('host-err', 'e')];
+  await cmd('DEL', ...keys);
+  await cmd('SET', NK('gday-err', 'e'), 'not-a-number', 'EX', 86400);
+  await assert.rejects(ADMIT(...keys, 'tok'), /value is not an integer/);
+  assert.equal(await getInt(NK('gmin-err', 'e')), 1);
+  assert.ok((await cmd('TTL', NK('gmin-err', 'e'))) > 0, 'minute counter carries its TTL');
+  assert.equal(await cmd('GET', NK('lease-err', 'e')), null);
+  assert.equal(await cmd('GET', NK('host-err', 'e')), null);
+});
+
+// --- Run all scenarios -------------------------------------------------------
+let pass = 0;
+const failures = [];
+for (const { name, fn } of scenarios) {
+  try {
+    await fn();
+    pass += 1;
+    console.log(`ok - ${name}`);
+  } catch (error) {
+    failures.push(name);
+    console.log(`NOT OK - ${name}: ${error.message}`);
+  }
+}
+
+await cmd('FLUSHDB');
+redis.close();
+console.log(`\nredis-live: ${pass} passed, ${failures.length} failed (real redis-server EVAL)`);
+process.exit(failures.length === 0 ? 0 : 1);
