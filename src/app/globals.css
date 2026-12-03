@@ -2,16 +2,48 @@
 
 /*
  * Design tokens from docs/DESIGN_DIRECTION.md (Digital Diagnostic Instrument).
- * The shell below is temporary scaffolding for WP01; the final layout,
- * typography wiring (next/font) and page design arrive with WP06D/WP06E.
+ * Contrast-verified pairs only (see the WP06A table); muted derivations keep
+ * their verified opacity. Layout rules: native scroll, 1px hairlines, 4px
+ * control radius, max content width 1280px, 24–56px safe inset.
  */
 @theme {
   --color-midnight: #090c12;
   --color-electric: #205bff;
   --color-ivory: #f5f4ed;
   --color-cantaloupe: #ff965c;
+  --color-muted-on-midnight: #a3a6ac;
+  --color-muted-on-ivory: #62676f;
 
-  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}
+
+::selection {
+  background: var(--color-electric);
+  color: var(--color-ivory);
+}
+
+:root {
+  accent-color: var(--color-electric);
+  color-scheme: dark;
+}
+
+/*
+ * One visible focus language for the whole instrument: a 2px electric ring
+ * with an offset so it is measured against Midnight, not against the control.
+ */
+:focus-visible {
+  outline: 2px solid var(--color-electric);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

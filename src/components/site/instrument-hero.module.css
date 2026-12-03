@@ -1,0 +1,317 @@
+.hero {
+  position: relative;
+  overflow: clip;
+  min-block-size: 100dvh;
+  padding-block-start: 56px;
+  display: flex;
+  align-items: stretch;
+}
+
+/* ---- Background signal ----------------------------------------------- */
+
+.signal {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/*
+ * Phosphor bloom for the trace: a tight inner halo plus a wide soft field,
+ * applied to the canvas only (the grid layer keeps its own quiet ink).
+ * The per-frame filter is desktop-only so the mobile frame budget stays
+ * untouched.
+ */
+.glow {
+  position: absolute;
+  inset: 0;
+}
+
+/* A single flat Midnight veil over the whole signal: the faint grid ink
+   recedes while the bright trace survives it — calmer background, same pulse. */
+.glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-midnight, #090c12) 16%, transparent);
+}
+
+@media (width >= 900px) {
+  .glow canvas {
+    /* One restrained bloom only: the renderer now carries the ink and trail
+       itself, so the heavy brightness/halo stack from V2 was removed. */
+    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--color-electric, #205bff) 30%, transparent));
+  }
+}
+
+/* Subtle grid continuation behind the headline — one shade fainter than the
+   scanner's own grid, fading out before the scanner column. */
+.signal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  --grid-cell: 16px;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-electric, #205bff) 3.5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-electric, #205bff) 3.5%, transparent) 1px, transparent 1px);
+  background-size: var(--grid-cell) var(--grid-cell);
+  mask-image: linear-gradient(105deg, #000 4%, #000 36%, transparent 62%);
+}
+
+@media (width < 900px) {
+  .signal::after {
+    --grid-cell: 12px;
+    opacity: 0.5;
+    mask-image: linear-gradient(to bottom, #000 6%, transparent 44%);
+  }
+}
+
+/* ---- Composition ------------------------------------------------------ */
+
+.inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+  width: 100%;
+  max-inline-size: 1280px;
+  margin-inline: auto;
+  padding-block: clamp(48px, 9dvh, 96px) clamp(40px, 7dvh, 80px);
+  padding-inline: clamp(20px, 3vw, 40px);
+}
+
+/*
+ * Spatial mask around the copy: a soft Midnight veil that keeps the headline
+ * and form readable while the signal passes behind them. Deliberately a
+ * single-purpose scrim, not a decorative gradient.
+ */
+.inner::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * clamp(48px, 9dvh, 96px)) calc(-1 * clamp(20px, 3vw, 40px)) 0;
+  background:
+    radial-gradient(46rem 30rem at 21% 58%, color-mix(in srgb, var(--color-midnight, #090c12) 72%, transparent), transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.copy {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+  max-inline-size: 560px;
+}
+
+/* ---- Copy -------------------------------------------------------------- */
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-block-size: 18px;
+}
+
+.eyebrowText {
+  font: 500 0.6875rem/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.16em;
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+.headline {
+  margin: 0;
+  font-family: var(--font-serif, ui-serif, Georgia, serif);
+  font-size: clamp(3rem, 7.2vw, 7.5rem);
+  line-height: 0.94;
+  letter-spacing: -0.015em;
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+.pulse {
+  font-style: italic;
+  color: var(--color-ivory, #f5f4ed);
+}
+
+.lede {
+  margin: 0;
+  max-inline-size: 480px;
+  font: 400 1.125rem/1.6 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+/* ---- Scanner panel ----------------------------------------------------- */
+
+.object {
+  display: grid;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+/*
+ * The scanner sits in the composition, not in a box: a faint hairline and a
+ * barely-there tint hold the stage together while the object itself carries
+ * the visual weight.
+ */
+.panel {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  inline-size: 100%;
+  padding: clamp(10px, 1.2vw, 18px) clamp(12px, 1.4vw, 20px) clamp(12px, 1.4vw, 18px);
+  border: 1px solid color-mix(in srgb, var(--color-ivory, #f5f4ed) 8%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-midnight, #090c12) 42%, transparent);
+}
+
+/* Keeps the scanner↔ECG relationship readable in the stage while fading the
+   trace out before it reaches the mode row and footer controls. */
+.panel::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 30%;
+  border-radius: inherit;
+  background: linear-gradient(to top, color-mix(in srgb, var(--color-midnight, #090c12) 82%, transparent), transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  padding-inline: 4px;
+}
+
+.panelLabel {
+  font: 500 0.6875rem/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.16em;
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+.panelFoot {
+  display: flex;
+  align-items: center;
+  padding-inline: 4px;
+}
+
+.pause {
+  min-block-size: 44px;
+  min-inline-size: 128px;
+  padding-inline: 18px;
+  border: 1px solid color-mix(in srgb, var(--color-ivory, #f5f4ed) 26%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-midnight, #090c12) 70%, transparent);
+  color: var(--color-ivory, #f5f4ed);
+  font: 550 0.8125rem/1 var(--font-sans, system-ui, sans-serif);
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.pause:hover {
+  border-color: var(--color-ivory, #f5f4ed);
+}
+
+.pause[aria-pressed='true'] {
+  border-color: var(--color-electric, #205bff);
+  box-shadow: inset 0 0 0 1px var(--color-electric, #205bff);
+}
+
+/* ---- Entrance (runs once; content is never hidden from assistive tech) -- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .copy > *,
+  .panel {
+    opacity: 0;
+    transform: translateY(12px);
+    animation: hero-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .copy > :nth-child(1) { animation-delay: 0.05s; }
+  .copy > :nth-child(2) { animation-delay: 0.12s; }
+  .copy > :nth-child(3) { animation-delay: 0.2s; }
+  .copy > :nth-child(4) { animation-delay: 0.28s; }
+  .panel { animation-delay: 0.18s; }
+
+  .signal {
+    opacity: 0;
+    animation: signal-in 0.65s ease-out 0.1s forwards;
+  }
+}
+
+@keyframes hero-rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes signal-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- Responsive --------------------------------------------------------- */
+
+@media (width < 1100px) {
+  .inner {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  }
+}
+
+@media (width < 900px) {
+  .hero {
+    min-block-size: auto;
+  }
+
+  .inner {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 40px 48px;
+  }
+
+  .copy {
+    max-inline-size: 608px;
+  }
+
+  /* Tablet: the text column is wider than the object; mobile keeps the form
+     before the object (docs/DESIGN_DIRECTION.md). */
+  .object {
+    inline-size: 100%;
+    max-inline-size: 720px;
+  }
+}
+
+@media (width < 640px) {
+  .headline {
+    font-size: clamp(2.55rem, 11.5vw, 3.4rem);
+  }
+
+  .lede {
+    font-size: 1rem;
+  }
+
+  .inner {
+    padding-block: 32px 44px;
+  }
+
+  .copy {
+    gap: 16px;
+  }
+
+  .panel {
+    padding: 10px 10px 12px;
+  }
+}
+
+@media (width < 360px) {
+  .panel {
+    padding: 8px 8px 10px;
+  }
+}

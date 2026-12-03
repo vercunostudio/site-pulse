@@ -1,0 +1,72 @@
+.header {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 10;
+  border-block-end: 1px solid color-mix(in srgb, var(--color-ivory, #f5f4ed) 14%, transparent);
+  background: var(--color-midnight, #090c12);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  max-inline-size: 1280px;
+  margin-inline: auto;
+  padding-block: 0;
+  padding-inline: clamp(20px, 3vw, 40px);
+  block-size: 56px;
+}
+
+.wordmark {
+  font: 650 0.8125rem/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.08em;
+  color: var(--color-ivory, #f5f4ed);
+  text-decoration: none;
+  padding-block: 12px;
+}
+
+.wordmark:hover .slash {
+  color: var(--color-electric, #205bff);
+}
+
+.slash {
+  color: var(--color-muted-on-midnight, #a3a6ac);
+  padding-inline: 2px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 500 0.6875rem/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.14em;
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+.dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--color-cantaloupe, #ff965c);
+}
+
+@media (width < 480px) {
+  .inner {
+    gap: 14px;
+  }
+
+  .wordmark {
+    font-size: 0.625rem;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  .status {
+    font-size: 0.5625rem;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+}
