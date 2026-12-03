@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import styles from './reveal.module.css';
 
 type RevealProps = {
@@ -43,9 +43,8 @@ export function Reveal({ children, className, delay }: RevealProps) {
     return () => observer.disconnect();
   }, []);
 
-  const style: CSSProperties | undefined = delay ? { transitionDelay: `${delay}ms` } : undefined;
   return (
-    <div ref={ref} className={className === undefined ? styles.reveal : `${styles.reveal} ${className}`} style={style}>
+    <div ref={ref} className={className === undefined ? styles.reveal : `${styles.reveal} ${className}`} data-reveal-delay={delay || undefined}>
       {children}
     </div>
   );

@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { CATEGORY_WEIGHTS } from '../../lib/audit';
 import type { Category } from '../../lib/contracts';
 import { SectionHeading } from './section-heading';
@@ -88,11 +87,14 @@ export function SectionDimensions() {
                     <span className={styles.weightLabel}>
                       share of the health score
                     </span>
-                    <span
+                    <svg
                       className={styles.weightBar}
-                      style={{ '--weight': `${CATEGORY_WEIGHTS[dimension.category]}%` } as CSSProperties}
                       aria-hidden="true"
-                    />
+                      viewBox="0 0 100 2"
+                      preserveAspectRatio="none"
+                    >
+                      <rect width={CATEGORY_WEIGHTS[dimension.category]} height={2} />
+                    </svg>
                   </div>
                 </div>
               </Reveal>

@@ -20,6 +20,10 @@ export function checkUrl(raw: string): UrlCheck {
     return { ok: false, reason: 'Remove spaces or special control characters from the URL.' };
   }
 
+  if (value.includes('?') || value.includes('#')) {
+    return { ok: false, reason: 'Remove the query string or fragment from the URL.' };
+  }
+
   // Scheme handling: http(s) allowed, bare hostnames default to https, anything else is rejected.
   let host = value;
   if (/^[a-z][a-z\d+\-.]*:/i.test(value)) {

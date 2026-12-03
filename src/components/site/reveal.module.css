@@ -12,3 +12,7 @@
     transform: translateY(14px);
   }
 }
+
+.reveal[data-reveal-delay="80"] { transition-delay: 80ms; }
+.reveal[data-reveal-delay="160"] { transition-delay: 160ms; }
+.reveal[data-reveal-delay="240"] { transition-delay: 240ms; }

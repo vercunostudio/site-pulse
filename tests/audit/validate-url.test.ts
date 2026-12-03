@@ -46,9 +46,9 @@ test('checkUrl rejects non-web schemes', () => {
 test('checkUrl accepts bare hostnames and defaults them to https', () => {
   const check = checkUrl('example.com');
   assert.deepEqual(check, { ok: true, value: 'https://example.com' });
-  assert.deepEqual(checkUrl('  example.com/path?q=1  '), {
+  assert.deepEqual(checkUrl('  example.com/path  '), {
     ok: true,
-    value: 'https://example.com/path?q=1',
+    value: 'https://example.com/path',
   });
 });
 
@@ -124,4 +124,12 @@ test('checkUrl rejects malformed domain labels', () => {
 test('checkUrl tolerates a trailing dot and uppercase schemes', () => {
   assert.equal(checkUrl('https://EXAMPLE.COM/path').ok, true);
   assert.equal(checkUrl('example.com.').ok, true);
+});
+
+
+test('checkUrl keeps queries and fragments out of the audit request, including empty delimiters', () => {
+  for (const value of ['example.com/path?q=1', 'example.com/path?', 'example.com/#fragment', 'example.com/#']) {
+    assert.deepEqual(checkUrl(value), { ok: false, reason: 'Remove the query string or fragment from the URL.' });
+  }
+  assert.equal(checkUrl('example.com/path%3Fpart%23key').ok, true);
 });

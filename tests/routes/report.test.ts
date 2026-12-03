@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 
 import type { AuditResponse } from '../../src/lib/contracts';
 import { isValidShareId, SHARE_TTL_SECONDS, StoreError } from '../../src/lib/server/store';
-import { completeSnapshot } from '../store/helpers';
+import { completeSnapshot, partialSnapshot } from '../store/helpers';
 import {
   API_KEY, REDIS_TOKEN, TARGET, assertRedacted, auditRequest, expectAuditError, makeHarness,
 } from './harness';
@@ -24,7 +24,13 @@ function expectPrivateHtml(response: Response, status: number) {
   assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
   assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
-  assert.match(response.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/);
+  const csp = response.headers.get('content-security-policy') ?? '';
+  for (const directive of ["default-src 'none'", "base-uri 'self'", "object-src 'none'",
+    "frame-ancestors 'none'", "form-action 'self'", "connect-src 'self'",
+    "style-src 'self'", "font-src 'self'"]) {
+    assert.ok(csp.split('; ').includes(directive), directive);
+  }
+  assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|script-src|\*/);
 }
 
 test('creates an unlisted snapshot only after opt-in, including from cache, and serves generic 404 after seven days', async () => {
@@ -52,7 +58,7 @@ test('creates an unlisted snapshot only after opt-in, including from cache, and 
   expectPrivateHtml(report, 200);
   const html = await report.text();
   assertRedacted(html);
-  assert.match(html, /Shared SitePulse audit/);
+  assert.match(html, /<title>Shared SitePulse audit \| SitePulse<\/title>/);
   assert.match(html, /Page paths are omitted from shared reports/);
   assert.match(html, /passive Lighthouse checks cover HTTPS, mixed content, and strong HSTS/);
   assert.match(html, /source=share&amp;via=sitepulse/);
@@ -89,7 +95,10 @@ test('keeps reports readable with live audit creation disabled and ignores an in
   });
   const response = await h.get(VALID_ID);
   expectPrivateHtml(response, 200);
-  assert.doesNotMatch(await response.text(), /javascript:|Book a VERCUNO consultation/);
+  const html = await response.text();
+  assert.doesNotMatch(html, /javascript:/);
+  assert.match(html, /<button\b[^>]* disabled="">Book a VERCUNO consultation<\/button>/);
+  assert.match(html, /Consultation booking is currently unavailable/);
   assert.deepEqual(h.stages, ['get-share']);
 });
 
@@ -164,4 +173,69 @@ test('validates persisted DTOs and strips uncontracted fields from cache and rep
     assertRedacted(await unavailable.text());
     assert.deepEqual(corrupt.stages, ['ip', 'cache', 'get-share']);
   }
+});
+
+
+test('renders partial and unavailable scores through the same script-free report sheet', async () => {
+  const unavailable = partialSnapshot();
+  const partial = {
+    ...unavailable,
+    categories: {
+      ...unavailable.categories,
+      accessibility: { status: 'available', value: 80 },
+      bestPractices: { status: 'unavailable', reason: 'not_reported' },
+    },
+    health: { status: 'partial', score: 80, coveragePercent: 60 },
+  };
+  for (const [snapshot, expected] of [
+    [partial, /Partial score · 60% coverage/],
+    [unavailable, /Health score unavailable/],
+  ] as const) {
+    const h = makeHarness({ redis: async (phase, _command, run) =>
+      phase === 'get-share' ? JSON.stringify(snapshot) : run() });
+    const response = await h.get(VALID_ID);
+    expectPrivateHtml(response, 200);
+    const html = await response.text();
+    assert.match(html, /class="report-sheet-sheet"/);
+    assert.match(html, expected);
+    assert.match(html, /Partial audit/);
+    assert.match(html, /Lab diagnostics/);
+    assert.match(html, /Security signals/);
+    assert.match(html, /href="#method"/);
+    assert.match(html, /id="method"/);
+    assert.match(html, /\/sitepulse-report\/components\.css/);
+    assert.doesNotMatch(html, /<script\b|\sstyle=|<iframe\b/);
+    assert.deepEqual(h.stages, ['get-share']);
+  }
+});
+
+test('consultation URL enables a safe link and retrieval never re-runs PSI', async () => {
+  const url = 'https://vercuno.fixture.dev/consult';
+  const h = makeHarness({
+    env: { CONSULTATION_URL: url },
+    redis: async (stage, _command, run) => stage === 'get-share' ? JSON.stringify(completeSnapshot()) : run(),
+  });
+  for (const attempt of [1, 2]) {
+    const response = await h.get(VALID_ID);
+    expectPrivateHtml(response, 200);
+    const html = await response.text();
+    assert.match(html, /href="https:\/\/vercuno\.fixture\.dev\/consult" target="_blank" rel="noopener noreferrer"/);
+    assert.doesNotMatch(html, /<script\b|\sstyle=|<iframe\b/);
+    assert.deepEqual(h.stages, Array(attempt).fill('get-share'));
+  }
+});
+
+test('all shared HTTP outcomes preserve security headers and generic error content', async () => {
+  const h = makeHarness({ redis: async (stage, _command, run) => {
+    if (stage === 'get-share') throw new StoreError('unavailable', 'private test sentinel');
+    return run();
+  } });
+  for (const [id, status] of [['invalid', 404], [VALID_ID, 503]] as const) {
+    const response = await h.get(id);
+    expectPrivateHtml(response, status);
+    const html = await response.text();
+    assert.doesNotMatch(html, /private test sentinel|<script\b|\sstyle=/);
+    assert.match(html, status === 404 ? /Report not found/ : /Report temporarily unavailable/);
+  }
+  assert.deepEqual(h.stages, ['get-share']);
 });
