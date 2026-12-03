@@ -39,10 +39,13 @@ export function RunAuditForm({ onState }: RunAuditFormProps) {
     event.preventDefault();
     const check = checkUrl(value);
     if (!check.ok) {
+      // Focus before setting the problem: handleFocus clears messages, and
+      // running it first keeps the validation message visible instead of
+      // erasing it in the same update batch.
+      input.current?.focus();
       setProblem(check.reason);
       setNotice(null);
       onState('error');
-      input.current?.focus();
       return;
     }
 
