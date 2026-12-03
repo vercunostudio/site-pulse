@@ -1,6 +1,6 @@
 # Arsitektur SitePulse
 
-Satu aplikasi Next.js App Router pada Vercel Functions dengan runtime Node.js, TypeScript strict, Tailwind CSS, GSAP untuk satu urutan intro, dan Motion untuk transisi keadaan UI. Renderer ECG dan ASCII mengelola frame Canvas 2D secara terpisah dari React. Pisahkan komponen interaktif dari rendering halaman server. Gunakan package manager npm dan runtime LTS yang didukung Vercel, dipatok pada WP01. [Next.js Route Handlers](https://nextjs.org/docs/app/api-reference/file-conventions/route) · [Tailwind untuk Next.js](https://tailwindcss.com/docs/installation/framework-guides/nextjs) · [GSAP React](https://gsap.com/resources/React/) · [Motion accessibility](https://motion.dev/docs/react-accessibility)
+Satu aplikasi Next.js App Router pada Vercel Functions dengan runtime Node.js, TypeScript strict, Tailwind CSS, requestAnimationFrame untuk intro glyph dan renderer, serta CSS untuk transisi visual. Renderer ECG dan ASCII mengelola frame Canvas 2D secara terpisah dari React. Pisahkan komponen interaktif dari rendering halaman server. Gunakan package manager npm dan runtime LTS yang didukung Vercel, dipatok pada WP01. [Next.js Route Handlers](https://nextjs.org/docs/app/api-reference/file-conventions/route) · [Tailwind untuk Next.js](https://tailwindcss.com/docs/installation/framework-guides/nextjs)
 
 ```text
 Browser → Next.js POST /api/audits → URL policy + distributed admission
