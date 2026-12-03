@@ -30,6 +30,45 @@
 }
 
 /*
+ * Native scroll only; anchor targets clear the fixed 56px header. Smooth
+ * scrolling is a preference-gated nicety, never a scroll takeover.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+:where(section[id]) {
+  scroll-margin-top: 72px;
+}
+
+/*
+ * Skip link: the first focusable element on the page, invisible until
+ * focused so the static frame stays clean.
+ */
+.skip-link {
+  position: fixed;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 16px;
+  border-radius: 4px;
+  background: var(--color-electric);
+  color: var(--color-ivory);
+  font: 650 0.875rem/1 var(--font-sans);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/*
  * One visible focus language for the whole instrument: a 2px electric ring
  * with an offset so it is measured against Midnight, not against the control.
  */

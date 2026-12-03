@@ -1,0 +1,76 @@
+.head {
+  display: grid;
+  gap: 18px;
+  max-inline-size: 760px;
+}
+
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding-block-start: 14px;
+  border-block-start: 1px solid color-mix(in srgb, var(--color-ivory, #f5f4ed) 14%, transparent);
+}
+
+.index {
+  font: 500 0.6875rem/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.16em;
+  color: var(--color-ivory, #f5f4ed);
+}
+
+.label {
+  font: 500 0.6875rem/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+.tick {
+  inline-size: 34px;
+  block-size: 12px;
+  margin-inline-start: auto;
+  color: var(--color-electric, #205bff);
+  flex: none;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-serif, ui-serif, Georgia, serif);
+  font-size: clamp(2.25rem, 4.4vw, 3.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+.title em {
+  font-style: italic;
+}
+
+.lede {
+  margin: 0;
+  max-inline-size: 58ch;
+  font: 400 1.0625rem/1.65 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+/* ---- Ivory tone: the heading sits on the report field ------------------- */
+
+.head[data-tone='ivory'] .rule {
+  border-block-start-color: color-mix(in srgb, var(--color-midnight, #090c12) 18%, transparent);
+}
+
+.head[data-tone='ivory'] .index,
+.head[data-tone='ivory'] .title {
+  color: var(--color-midnight, #090c12);
+}
+
+.head[data-tone='ivory'] .label,
+.head[data-tone='ivory'] .lede {
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+.head[data-tone='ivory'] .tick {
+  color: var(--color-electric, #205bff);
+}

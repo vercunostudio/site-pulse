@@ -1,0 +1,14 @@
+.reveal {
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The hidden state only exists after JS arms it, and never under reduced
+   motion — content stays visible for no-JS, crawlers and the reduce setting. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal[data-reveal-armed]:not([data-revealed]) {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}

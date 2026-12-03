@@ -1,0 +1,77 @@
+.section {
+  position: relative;
+  padding-block: clamp(88px, 14vh, 160px);
+}
+
+.inner {
+  display: grid;
+  gap: clamp(36px, 6vh, 56px);
+  justify-items: start;
+  max-inline-size: 1280px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 3vw, 40px);
+}
+
+/* ---- CTA row ---------------------------------------------------------------- */
+
+.ctaRow {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 56px;
+  min-inline-size: 220px;
+  padding-inline: 28px;
+  border: 1px solid var(--color-electric, #205bff);
+  border-radius: 4px;
+  background: var(--color-electric, #205bff);
+  color: var(--color-ivory, #f5f4ed);
+  font: 650 0.9375rem/1 var(--font-sans, system-ui, sans-serif);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cta:hover {
+  background: color-mix(in srgb, var(--color-electric, #205bff) 86%, #ffffff 14%);
+}
+
+.cta:active {
+  background: color-mix(in srgb, var(--color-electric, #205bff) 92%, #000000 8%);
+}
+
+/*
+ * The documented disabled state: visibly inert, still readable, and never the
+ * sole explanation — the note beside it says what is missing.
+ */
+.ctaDisabled {
+  border-color: color-mix(in srgb, var(--color-ivory, #f5f4ed) 22%, transparent);
+  background: transparent;
+  color: var(--color-muted-on-midnight, #a3a6ac);
+  cursor: not-allowed;
+}
+
+.ctaNote {
+  margin: 0;
+  max-inline-size: 52ch;
+  font: 400 0.875rem/1.5 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+@media (width < 640px) {
+  .section {
+    padding-block: 64px 72px;
+  }
+
+  .inner {
+    gap: 32px;
+  }
+
+  .cta {
+    inline-size: 100%;
+  }
+}

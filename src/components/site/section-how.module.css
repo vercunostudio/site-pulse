@@ -1,0 +1,132 @@
+.section {
+  position: relative;
+  padding-block: clamp(72px, 11vh, 128px);
+  border-block-start: 1px solid color-mix(in srgb, var(--color-ivory, #f5f4ed) 10%, transparent);
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(40px, 6vh, 88px);
+  align-items: start;
+  max-inline-size: 1280px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 3vw, 40px);
+}
+
+.intro {
+  display: grid;
+  gap: clamp(28px, 4vh, 44px);
+  align-content: start;
+  position: sticky;
+  top: 88px;
+}
+
+/* ---- Vertical rail ---------------------------------------------------------- */
+
+/*
+ * The rail reads like a diagnostic procedure: one hairline, one beat tick per
+ * step. Ticks are decorative duplicates of the visible step numbers.
+ */
+
+.rail {
+  --rail-inset: 0.5rem;
+  --rail-pad: clamp(28px, 4vw, 56px);
+  position: relative;
+  display: grid;
+  gap: clamp(36px, 5vh, 56px);
+  margin: 0;
+  padding: 0;
+  padding-inline-start: var(--rail-pad);
+  list-style: none;
+  min-inline-size: 0;
+}
+
+.rail::before {
+  content: '';
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-start: var(--rail-inset);
+  inline-size: 1px;
+  background: color-mix(in srgb, var(--color-ivory, #f5f4ed) 16%, transparent);
+}
+
+.stepItem {
+  position: relative;
+}
+
+.stepItem::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0.65rem;
+  /* The li sits inside the rail's padding, so reach back to the rail line. */
+  inset-inline-start: calc(-1 * var(--rail-pad) + var(--rail-inset) - 4.5px);
+  inline-size: 9px;
+  block-size: 9px;
+  background: var(--color-midnight, #090c12);
+  border: 1px solid var(--color-electric, #205bff);
+  transform: rotate(45deg);
+}
+
+.step {
+  display: grid;
+  gap: 12px;
+  max-inline-size: 60ch;
+}
+
+.stepIndex {
+  font: 500 0.6875rem/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+.stepTitle {
+  margin: 0;
+  font-family: var(--font-serif, ui-serif, Georgia, serif);
+  font-size: clamp(1.625rem, 2.6vw, 2.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  font-weight: 400;
+  color: var(--color-ivory, #f5f4ed);
+  text-wrap: balance;
+}
+
+.stepBody {
+  margin: 0;
+  font: 400 1rem/1.65 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+.note {
+  margin: 0;
+  max-inline-size: 64ch;
+  font: 400 0.8125rem/1.6 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.01em;
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+@media (width < 900px) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(36px, 6vh, 56px);
+  }
+
+  .intro {
+    position: static;
+  }
+}
+
+@media (width < 640px) {
+  .section {
+    padding-block: 56px 64px;
+  }
+
+  .inner {
+    gap: 36px;
+  }
+
+  .rail {
+    gap: 32px;
+  }
+}

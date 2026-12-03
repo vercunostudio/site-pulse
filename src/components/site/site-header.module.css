@@ -20,11 +20,13 @@
 }
 
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
   font: 650 0.8125rem/1 var(--font-mono, ui-monospace, monospace);
   letter-spacing: 0.08em;
   color: var(--color-ivory, #f5f4ed);
   text-decoration: none;
-  padding-block: 12px;
 }
 
 .wordmark:hover .slash {
@@ -44,6 +46,28 @@
   font: 500 0.6875rem/1 var(--font-mono, ui-monospace, monospace);
   letter-spacing: 0.14em;
   color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline: auto;
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  block-size: 56px;
+  padding-inline: 12px;
+  font: 550 0.8125rem/1 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-midnight, #a3a6ac);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.navLink:hover {
+  color: var(--color-ivory, #f5f4ed);
 }
 
 .dot {
@@ -68,5 +92,12 @@
     font-size: 0.5625rem;
     letter-spacing: 0.06em;
     white-space: nowrap;
+  }
+}
+
+/* Nav links need room; below this width the footer carries navigation. */
+@media (width < 760px) {
+  .nav {
+    display: none;
   }
 }
