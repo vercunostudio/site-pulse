@@ -2,7 +2,6 @@ import type { AuditSnapshot, Metric } from '../../lib/contracts';
 import { formatMs, formatObservedAt, formatUnitless, missingLabel } from './format';
 import { CategoryStrip } from './category-strip';
 import { RecommendationList } from './recommendation-list';
-import styles from './report-sheet.module.css';
 
 type ReportSheetProps = {
   snapshot: AuditSnapshot;
@@ -21,17 +20,17 @@ function bandLabel(score: number): string {
 
 function MetricCell({ label, hint, metric, format }: LabEntry) {
   return (
-    <div className={styles.metricCell}>
-      <span className={styles.metricLabel}>{label}</span>
+    <div className="report-sheet-metricCell">
+      <span className="report-sheet-metricLabel">{label}</span>
       {metric.status === 'available' ? (
-        <span className={styles.metricValue}>
+        <span className="report-sheet-metricValue">
           {format(metric.value)}
-          {hint !== '' && <span className={styles.metricUnit}>{hint}</span>}
+          {hint !== '' && <span className="report-sheet-metricUnit">{hint}</span>}
         </span>
       ) : (
         <>
-          <span className={`${styles.metricValue} ${styles.metricUnavailable}`}>&mdash;</span>
-          <span className={styles.metricReason}>{missingLabel(metric.reason)}</span>
+          <span className="report-sheet-metricValue report-sheet-metricUnavailable">&mdash;</span>
+          <span className="report-sheet-metricReason">{missingLabel(metric.reason)}</span>
         </>
       )}
     </div>
@@ -50,14 +49,14 @@ function SecurityEntry({
   attentionText: string;
 }) {
   return (
-    <div className={styles.securityEntry}>
-      <span className={styles.metricLabel}>{label}</span>
+    <div className="report-sheet-securityEntry">
+      <span className="report-sheet-metricLabel">{label}</span>
       {check.status === 'unavailable' ? (
-        <span className={styles.securityState}>{missingLabel(check.reason)}</span>
+        <span className="report-sheet-securityState">{missingLabel(check.reason)}</span>
       ) : check.status === 'pass' ? (
-        <span className={`${styles.securityState} ${styles.securityPass}`}>{passText}</span>
+        <span className="report-sheet-securityState report-sheet-securityPass">{passText}</span>
       ) : (
-        <span className={`${styles.securityState} ${styles.securityAttention}`}>{attentionText}</span>
+        <span className="report-sheet-securityState report-sheet-securityAttention">{attentionText}</span>
       )}
     </div>
   );
@@ -76,28 +75,28 @@ export function ReportSheet({ snapshot }: ReportSheetProps) {
   const { health } = snapshot;
 
   return (
-    <article className={styles.sheet} aria-label="Audit report">
-      <header className={styles.meta}>
+    <article className="report-sheet-sheet" aria-label="Audit report">
+      <header className="report-sheet-meta">
         {snapshot.source === 'demo' ? (
-          <span className={styles.demoBadge}>Demo &middot; Sample data</span>
+          <span className="report-sheet-demoBadge">Demo &middot; Sample data</span>
         ) : (
-          <span className={styles.liveBadge}>Mobile &middot; Measured result</span>
+          <span className="report-sheet-liveBadge">Mobile &middot; Measured result</span>
         )}
-        <p className={styles.metaLine}>
-          <span className={styles.metaItem}>Measured {formatObservedAt(snapshot.observedAt)}</span>
-          <span className={styles.metaItem}>Lighthouse {snapshot.lighthouseVersion}</span>
-          <span className={styles.metaItem}>Mobile profile</span>
+        <p className="report-sheet-metaLine">
+          <span className="report-sheet-metaItem">Measured {formatObservedAt(snapshot.observedAt)}</span>
+          <span className="report-sheet-metaItem">Lighthouse {snapshot.lighthouseVersion}</span>
+          <span className="report-sheet-metaItem">Mobile profile</span>
         </p>
       </header>
 
-      <div className={styles.healthRow}>
-        <div className={styles.healthScore}>
+      <div className="report-sheet-healthRow">
+        <div className="report-sheet-healthScore">
           {health.status === 'unavailable' ? (
             <>
-              <span className={`${styles.healthNumber} ${styles.healthUnavailable}`}>&mdash;</span>
-              <div className={styles.healthAside}>
-                <span className={styles.healthBand}>Health score unavailable</span>
-                <span className={styles.healthNote}>
+              <span className="report-sheet-healthNumber report-sheet-healthUnavailable">&mdash;</span>
+              <div className="report-sheet-healthAside">
+                <span className="report-sheet-healthBand">Health score unavailable</span>
+                <span className="report-sheet-healthNote">
                   {health.coveragePercent}% of the category weight was measured. At least two
                   categories and 60% coverage are needed for a score.
                 </span>
@@ -105,16 +104,16 @@ export function ReportSheet({ snapshot }: ReportSheetProps) {
             </>
           ) : (
             <>
-              <span className={styles.healthNumber}>
+              <span className="report-sheet-healthNumber">
                 {health.score}
-                <span className={styles.healthOutOf} aria-hidden="true">
+                <span className="report-sheet-healthOutOf" aria-hidden="true">
                   /100
                 </span>
                 <span className="sr-only"> out of 100</span>
               </span>
-              <div className={styles.healthAside}>
-                <span className={styles.healthBand}>{bandLabel(health.score)}</span>
-                <span className={styles.healthNote}>
+              <div className="report-sheet-healthAside">
+                <span className="report-sheet-healthBand">{bandLabel(health.score)}</span>
+                <span className="report-sheet-healthNote">
                   {health.status === 'partial'
                     ? `Partial score · ${health.coveragePercent}% coverage`
                     : 'Complete · all four categories measured'}
@@ -123,9 +122,9 @@ export function ReportSheet({ snapshot }: ReportSheetProps) {
             </>
           )}
         </div>
-        <p className={styles.healthCaption}>
+        <p className="report-sheet-healthCaption">
           Weighted across the measured Lighthouse categories under the sitepulse-v1 formula.{' '}
-          <a className={styles.methodLink} href="#method">
+          <a className="report-sheet-methodLink" href="#method">
             How the score is calculated
           </a>
         </p>
@@ -133,47 +132,46 @@ export function ReportSheet({ snapshot }: ReportSheetProps) {
 
       <CategoryStrip categories={snapshot.categories} />
 
-      <div className={styles.detailRow}>
-        <section className={styles.detailBlock} aria-label="Lab diagnostics">
-          <h3 className={styles.detailTitle}>Lab diagnostics</h3>
-          <div className={styles.metricGrid}>
+      <div className="report-sheet-detailRow">
+        <section className="report-sheet-detailBlock">
+          <h3 className="report-sheet-detailTitle">Lab diagnostics</h3>
+          <div className="report-sheet-metricGrid">
             <MetricCell label="LCP" hint="ms" metric={snapshot.lab.lcpMs} format={formatMs} />
             <MetricCell label="CLS" hint="" metric={snapshot.lab.cls} format={formatUnitless} />
             <MetricCell label="TBT" hint="ms" metric={snapshot.lab.tbtMs} format={formatMs} />
           </div>
-          <p className={styles.detailNote}>
+          <p className="report-sheet-detailNote">
             Measured lab values from the mobile run. Field data and real-user metrics are outside
             this audit.
           </p>
         </section>
 
-        <section className={styles.detailBlock} aria-label="Security signals">
-          <h3 className={styles.detailTitle}>Security signals</h3>
-          <div className={styles.securityGrid}>
+        <section className="report-sheet-detailBlock">
+          <h3 className="report-sheet-detailTitle">Security signals</h3>
+          <div className="report-sheet-securityGrid">
             <SecurityEntry
               label="HTTPS"
               check={snapshot.security.https}
               passText="Pass"
-              attentionText="Insecure requests detected"
+              attentionText="Needs attention"
             />
             <SecurityEntry
               label="Strong HSTS"
               check={snapshot.security.strongHsts}
               passText="Pass"
-              attentionText="Not detected"
+              attentionText="Needs attention"
             />
           </div>
-          <p className={styles.detailNote}>
-            Passive signals read from the Lighthouse run. This is not a comprehensive security
-            audit.
+          <p className="report-sheet-detailNote">
+            These passive Lighthouse checks cover HTTPS, mixed content, and strong HSTS for this page.
           </p>
         </section>
       </div>
 
-      <section className={styles.recommendations} aria-label="Recommendations">
-        <h3 className={styles.detailTitle}>
+      <section className="report-sheet-recommendations">
+        <h3 className="report-sheet-detailTitle">
           Recommendations
-          <span className={styles.detailMeta}>Ordered by priority, five at most</span>
+          <span className="report-sheet-detailMeta">Ordered by priority, five at most</span>
         </h3>
         <RecommendationList recommendations={snapshot.recommendations} />
       </section>

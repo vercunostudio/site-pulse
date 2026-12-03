@@ -1,0 +1,188 @@
+@font-face {
+  font-family: Manrope;
+  src: url("./fonts/manrope-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("./fonts/instrument-serif-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("./fonts/instrument-serif-italic-latin.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --color-midnight: #090c12;
+  --color-electric: #205bff;
+  --color-ivory: #f5f4ed;
+  --color-cantaloupe: #ff965c;
+  --color-muted-on-midnight: #a3a6ac;
+  --color-muted-on-ivory: #62676f;
+  --font-sans: Manrope, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ivory);
+  color: var(--color-midnight);
+  font: 400 1rem/1.6 var(--font-sans);
+}
+
+.report-sheet-sheet :where(h2, h3, p) {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-electric);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shared-report-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-inline: max(clamp(20px, 3vw, 40px), calc((100vw - 1200px) / 2));
+  background: var(--color-midnight);
+  color: var(--color-ivory);
+}
+
+.shared-report-header a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 56px;
+  color: inherit;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.shared-report-header a:first-child {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+}
+
+.shared-report-header a:hover {
+  text-decoration: underline;
+}
+
+.shared-report-content {
+  max-inline-size: 1280px;
+  margin-inline: auto;
+  padding: clamp(40px, 8vh, 88px) clamp(20px, 3vw, 40px);
+}
+
+.shared-report-content h1 {
+  margin: 0 0 16px;
+  font: 400 clamp(2.75rem, 6vw, 5rem)/1 var(--font-serif);
+  text-wrap: balance;
+}
+
+.shared-report-status {
+  margin: 0 0 20px;
+  font-weight: 600;
+}
+
+.shared-report-origins {
+  display: grid;
+  gap: 10px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  margin: 0;
+}
+
+.shared-report-origins dt {
+  color: var(--color-muted-on-ivory);
+  font-size: 0.875rem;
+}
+
+.shared-report-origins dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+}
+
+.shared-report-note {
+  margin: 12px 0 40px;
+  color: var(--color-muted-on-ivory);
+  font-size: 0.875rem;
+}
+
+.shared-report-cta {
+  margin-block-start: 40px;
+  padding-block-start: 24px;
+  border-block-start: 1px solid color-mix(in srgb, var(--color-midnight) 16%, transparent);
+}
+
+.shared-report-cta h2 {
+  margin: 0 0 16px;
+  font: 400 2.25rem/1.05 var(--font-serif);
+}
+
+.shared-report-cta p {
+  margin: 8px 0 0;
+  color: var(--color-muted-on-ivory);
+}
+
+.shared-report-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 48px;
+  padding-inline: 18px;
+  border: 1px solid var(--color-electric);
+  border-radius: 4px;
+  background: var(--color-electric);
+  color: var(--color-ivory);
+  font: 650 0.9375rem/1.2 var(--font-sans);
+  text-decoration: none;
+}
+
+.shared-report-action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-electric) 88%, black);
+}
+
+.shared-report-action-disabled {
+  border-color: var(--color-muted-on-ivory);
+  background: transparent;
+  color: var(--color-muted-on-ivory);
+}
+
+.report-method-section {
+  background: var(--color-midnight);
+  color: var(--color-ivory);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-method-section *,
+  .report-method-section *::before,
+  .report-method-section *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

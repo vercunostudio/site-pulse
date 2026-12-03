@@ -1,0 +1,707 @@
+/* Shared report components used by the app and the script-free report document. */
+
+/*
+ * The report sheet: the calm Ivory field the docs prescribe for results
+ * ("Laporan beralih ke bidang Ivory yang tenang"). Ink is Midnight on Ivory;
+ * Muted on Ivory carries secondary lines; Electric Blue is reserved for
+ * links and rules; Cantaloupe appears only behind Midnight text.
+ */
+
+.report-sheet-sheet {
+  display: grid;
+  gap: 0;
+}
+
+/* ---- Meta row ------------------------------------------------------------ */
+
+.report-sheet-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-block-end: 18px;
+}
+
+.report-sheet-demoBadge,
+.report-sheet-liveBadge {
+  flex: none;
+  padding: 7px 10px;
+  border-radius: 4px;
+  font: 600 0.6875rem/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.report-sheet-demoBadge {
+  background: var(--color-cantaloupe, #ff965c);
+  color: var(--color-midnight, #090c12);
+}
+
+.report-sheet-liveBadge {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-midnight, #090c12) 42%, transparent);
+  color: var(--color-midnight, #090c12);
+}
+
+.report-sheet-metaLine {
+  display: flex;
+  align-items: center;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.report-sheet-metaItem {
+  font: 400 0.75rem/1.4 var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+/* ---- Health row ----------------------------------------------------------- */
+
+.report-sheet-healthRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 20px 48px;
+  align-items: end;
+  padding-block: 26px;
+  border-block-start: 1px solid color-mix(in srgb, var(--color-midnight, #090c12) 16%, transparent);
+}
+
+.report-sheet-healthScore {
+  display: flex;
+  align-items: baseline;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.report-sheet-healthNumber {
+  font: 400 clamp(3.5rem, 7vw, 5.5rem)/0.9 var(--font-serif, ui-serif, Georgia, serif);
+  letter-spacing: -0.02em;
+  color: var(--color-midnight, #090c12);
+  font-variant-numeric: tabular-nums;
+}
+
+.report-sheet-healthOutOf {
+  font-size: 0.36em;
+  color: var(--color-muted-on-ivory, #62676f);
+  margin-inline-start: 4px;
+}
+
+.report-sheet-healthUnavailable {
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+.report-sheet-healthAside {
+  display: grid;
+  gap: 6px;
+}
+
+.report-sheet-healthBand {
+  font: 600 1rem/1.3 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-midnight, #090c12);
+}
+
+.report-sheet-healthNote {
+  font: 400 0.8125rem/1.5 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+.report-sheet-healthCaption {
+  margin: 0;
+  font: 400 0.875rem/1.55 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+.report-sheet-methodLink {
+  color: var(--color-electric, #205bff);
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.report-sheet-methodLink:hover {
+  color: var(--color-midnight, #090c12);
+}
+
+/* ---- Detail blocks (lab + security) --------------------------------------- */
+
+.report-sheet-detailRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 28px 56px;
+  padding-block: 26px;
+  border-block-start: 1px solid color-mix(in srgb, var(--color-midnight, #090c12) 16%, transparent);
+}
+
+.report-sheet-detailBlock {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.report-sheet-detailTitle {
+  margin: 0;
+  font: 500 0.6875rem/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+.report-sheet-detailMeta {
+  margin-inline-start: 10px;
+  letter-spacing: 0.08em;
+  text-transform: none;
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+.report-sheet-metricGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.report-sheet-metricCell {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.report-sheet-metricLabel {
+  font: 500 0.6875rem/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.12em;
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+.report-sheet-metricValue {
+  font: 500 1.375rem/1.1 var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-midnight, #090c12);
+}
+
+.report-sheet-metricUnit {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--color-muted-on-ivory, #62676f);
+  margin-inline-start: 4px;
+}
+
+.report-sheet-metricUnavailable {
+  font-weight: 400;
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+.report-sheet-metricReason,
+.report-sheet-securityState {
+  font: 400 0.75rem/1.45 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+.report-sheet-securityGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.report-sheet-securityEntry {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.report-sheet-securityPass {
+  color: var(--color-midnight, #090c12);
+  font-weight: 550;
+}
+
+.report-sheet-securityAttention {
+  justify-self: start;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--color-cantaloupe, #ff965c);
+  color: var(--color-midnight, #090c12);
+  font: 600 0.6875rem/1.2 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.06em;
+}
+
+.report-sheet-detailNote {
+  margin: 0;
+  max-inline-size: 44ch;
+  font: 400 0.75rem/1.5 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+/* ---- Recommendations ------------------------------------------------------ */
+
+.report-sheet-recommendations {
+  display: grid;
+  gap: 18px;
+  padding-block: 26px 4px;
+  border-block-start: 1px solid color-mix(in srgb, var(--color-midnight, #090c12) 16%, transparent);
+}
+
+/* ---- Responsive ------------------------------------------------------------ */
+
+@media (width < 900px) {
+  .report-sheet-healthRow,
+  .report-sheet-detailRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (width < 480px) {
+  .report-sheet-metricGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .report-sheet-securityGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .report-sheet-healthScore {
+    gap: 14px;
+  }
+}
+
+/*
+ * Category strip for the report field. Ink is Midnight on Ivory — the pair
+ * with the strongest ratio in the WP06A table; Muted on Ivory carries the
+ * secondary lines. Unavailable values keep full text explanations.
+ */
+
+.report-category-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid color-mix(in srgb, var(--color-midnight, #090c12) 16%, transparent);
+}
+
+.report-category-cell {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  gap: 6px;
+  align-content: start;
+  padding: 18px 18px 20px 0;
+}
+
+.report-category-cell + .report-category-cell {
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid color-mix(in srgb, var(--color-midnight, #090c12) 12%, transparent);
+}
+
+.report-category-value {
+  font: 500 1.875rem/1 var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--color-midnight, #090c12);
+}
+
+.report-category-unit {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--color-muted-on-ivory, #62676f);
+  margin-inline-start: 3px;
+}
+
+.report-category-unavailable {
+  color: var(--color-muted-on-ivory, #62676f);
+  font-weight: 400;
+}
+
+.report-category-name {
+  font: 550 0.8125rem/1.35 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-midnight, #090c12);
+}
+
+.report-category-reason {
+  font: 400 0.75rem/1.45 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-ivory, #62676f);
+  max-inline-size: 24ch;
+}
+
+@media (width < 640px) {
+  /* Mobile: scores become two columns (docs/DESIGN_DIRECTION.report-category-md). */
+  .report-category-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .report-category-cell {
+    padding: 16px 12px 16px 0;
+  }
+
+  .report-category-cell + .report-category-cell {
+    padding-inline-start: 12px;
+  }
+
+  /* Reset the desktop divider for the two-column wrap. */
+  .report-category-cell:nth-child(3) {
+    border-inline-start: none;
+    padding-inline-start: 0;
+  }
+}
+
+@media (width < 360px) {
+  .report-category-value {
+    font-size: 1.625rem;
+  }
+
+  .report-category-cell {
+    padding: 14px 10px 14px 0;
+  }
+
+  .report-category-cell + .report-category-cell {
+    padding-inline-start: 10px;
+  }
+}
+
+/*
+ * Recommendation list for the report field. Priority badges use the two
+ * verified pairs from DESIGN_DIRECTION.report-recommendations-md: Midnight text on Cantaloupe for
+ * `high`, and an outlined Midnight badge for `medium`. Orange never carries
+ * text directly on Ivory (1.950:1, excluded pair).
+ */
+
+.report-recommendations-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-recommendations-item {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 4px 14px;
+  padding-block: 20px;
+  border-block-start: 1px solid color-mix(in srgb, var(--color-midnight, #090c12) 14%, transparent);
+}
+
+.report-recommendations-item:first-child {
+  border-block-start: none;
+  padding-block-start: 0;
+}
+
+.report-recommendations-order {
+  font: 400 0.8125rem/1.9 var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+.report-recommendations-body {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.report-recommendations-headline {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font: 600 1.0625rem/1.35 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-midnight, #090c12);
+}
+
+.report-recommendations-priority {
+  flex: none;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font: 600 0.625rem/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.report-recommendations-high {
+  background: var(--color-cantaloupe, #ff965c);
+  color: var(--color-midnight, #090c12);
+}
+
+.report-recommendations-medium {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-midnight, #090c12) 42%, transparent);
+  color: var(--color-midnight, #090c12);
+}
+
+.report-recommendations-impact {
+  margin: 0;
+  font: 400 0.9375rem/1.55 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+.report-recommendations-action {
+  margin: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--color-electric, #205bff);
+  font: 400 0.9375rem/1.55 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-midnight, #090c12);
+}
+
+.report-recommendations-actionLabel {
+  display: block;
+  margin-block-end: 2px;
+  font: 500 0.625rem/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+.report-recommendations-empty {
+  margin: 0;
+  max-inline-size: 60ch;
+  font: 400 0.9375rem/1.55 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-ivory, #62676f);
+}
+
+@media (width < 640px) {
+  .report-recommendations-item {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+  }
+}
+
+/*
+ * Demo methodology section: the same quiet disclosure pattern as the landing
+ * method section, single-file so the demo route stays self-contained.
+ */
+
+.report-method-section {
+  position: relative;
+  padding-block: clamp(72px, 11vh, 128px);
+  border-block-start: 1px solid color-mix(in srgb, var(--color-ivory, #f5f4ed) 10%, transparent);
+}
+
+.report-method-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(40px, 6vh, 88px);
+  align-items: start;
+  max-inline-size: 1280px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 3vw, 40px);
+}
+
+.report-method-intro {
+  display: grid;
+  gap: clamp(20px, 3vh, 32px);
+  align-content: start;
+  position: sticky;
+  top: 88px;
+}
+
+.report-method-title {
+  margin: 0;
+  font: 400 clamp(2.2rem, 4.5vw, 3.75rem)/1.05 var(--font-serif, ui-serif, Georgia, serif);
+  letter-spacing: -0.01em;
+  color: var(--color-ivory, #f5f4ed);
+  text-wrap: balance;
+}
+
+.report-method-title em {
+  font-style: italic;
+}
+
+.report-method-lede {
+  margin: 0;
+  max-inline-size: 44ch;
+  font: 400 1rem/1.6 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+.report-method-callout {
+  display: grid;
+  gap: 8px;
+  padding-inline-start: 16px;
+  border-inline-start: 2px solid var(--color-cantaloupe, #ff965c);
+  max-inline-size: 46ch;
+}
+
+.report-method-calloutTitle {
+  margin: 0;
+  font: 600 1rem/1.4 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-ivory, #f5f4ed);
+}
+
+.report-method-calloutBody {
+  margin: 0;
+  font: 400 0.9375rem/1.6 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+.report-method-disclosures {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.report-method-disclosure {
+  border-block-start: 1px solid color-mix(in srgb, var(--color-ivory, #f5f4ed) 12%, transparent);
+}
+
+.report-method-disclosure:last-child {
+  border-block-end: 1px solid color-mix(in srgb, var(--color-ivory, #f5f4ed) 12%, transparent);
+}
+
+.report-method-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-block-size: 56px;
+  padding-block: 16px;
+  cursor: pointer;
+  list-style: none;
+  transition: opacity 0.2s ease;
+}
+
+.report-method-summary::-webkit-details-marker {
+  display: none;
+}
+
+.report-method-summary:hover {
+  opacity: 0.85;
+}
+
+.report-method-summaryLabel {
+  font: 550 1rem/1.3 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-ivory, #f5f4ed);
+}
+
+.report-method-summaryMark {
+  position: relative;
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.report-method-summaryMark::before,
+.report-method-summaryMark::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  inline-size: 14px;
+  block-size: 1.5px;
+  margin-block-start: -0.75px;
+  background: var(--color-electric, #205bff);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.report-method-summaryMark::after {
+  transform: rotate(90deg);
+}
+
+.report-method-disclosure[open] .report-method-summaryMark::after {
+  transform: rotate(0deg);
+}
+
+.report-method-disclosureBody {
+  display: grid;
+  gap: 14px;
+  padding-block: 4px 24px;
+  max-inline-size: 62ch;
+}
+
+.report-method-disclosureBody p {
+  margin: 0;
+  font: 400 0.9375rem/1.65 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+.report-method-disclosureBody code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.875em;
+  color: var(--color-ivory, #f5f4ed);
+}
+
+.report-method-disclosureBody .report-method-formula {
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--color-ivory, #f5f4ed) 16%, transparent);
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--color-muted-on-midnight, #a3a6ac);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  max-inline-size: 100%;
+}
+
+.report-method-weights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 24px;
+  margin: 0;
+  padding: 14px 0;
+  border-block: 1px solid color-mix(in srgb, var(--color-ivory, #f5f4ed) 10%, transparent);
+}
+
+.report-method-weights > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.report-method-weights dt {
+  font: 400 0.875rem/1.4 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+.report-method-weights dd {
+  margin: 0;
+  font: 500 0.875rem/1.4 var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ivory, #f5f4ed);
+}
+
+.report-method-limitList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  padding-inline-start: 18px;
+  list-style: square;
+}
+
+.report-method-limitList li {
+  font: 400 0.9375rem/1.6 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-midnight, #a3a6ac);
+  padding-inline-start: 4px;
+}
+
+.report-method-limitList li::marker {
+  color: var(--color-electric, #205bff);
+}
+
+@media (width < 900px) {
+  .report-method-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(36px, 6vh, 56px);
+  }
+
+  .report-method-intro {
+    position: static;
+  }
+}
+
+@media (width < 640px) {
+  .report-method-section {
+    padding-block: 56px 64px;
+  }
+
+  .report-method-inner {
+    gap: 36px;
+  }
+
+  .report-method-weights {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

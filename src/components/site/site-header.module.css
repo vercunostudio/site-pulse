@@ -70,11 +70,16 @@
   color: var(--color-ivory, #f5f4ed);
 }
 
-.dot {
+.dot,
+.dotOnline {
   inline-size: 7px;
   block-size: 7px;
   border-radius: 50%;
   background: var(--color-cantaloupe, #ff965c);
+}
+
+.dotOnline {
+  background: var(--color-electric, #205bff);
 }
 
 @media (width < 480px) {

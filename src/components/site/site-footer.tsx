@@ -13,20 +13,20 @@ const SECTION_LINKS = [
  * No social links, no testimonials, no statistics — the honest instrument
  * status carries over from the header.
  */
-export function SiteFooter() {
+export function SiteFooter({ liveAudits, inDemo = false }: { liveAudits: boolean; inDemo?: boolean }) {
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <div className={styles.brand}>
-          <a className={styles.wordmark} href="#top" aria-label="SitePulse by VERCUNO — back to top">
+          <a className={styles.wordmark} href="#top" aria-label="SitePulse VERCUNO, back to top">
             SITEPULSE <span className={styles.slash} aria-hidden="true">/</span> VERCUNO
           </a>
           <p className={styles.tagline}>
             A public single-page audit by VERCUNO. One page, one mobile profile, measured results.
           </p>
           <p className={styles.status}>
-            <span className={styles.dot} aria-hidden="true" />
-            LIVE AUDIT OFFLINE
+            <span className={liveAudits ? styles.dotOnline : styles.dot} aria-hidden="true" />
+            {liveAudits ? 'LIVE AUDITS ENABLED' : 'LIVE AUDIT OFFLINE'}
           </p>
         </div>
 
@@ -35,7 +35,7 @@ export function SiteFooter() {
           <ul className={styles.navList}>
             {SECTION_LINKS.map((link) => (
               <li key={link.href}>
-                <a className={styles.navLink} href={link.href}>
+                <a className={styles.navLink} href={inDemo && link.href !== '#method' && link.href !== '#consultation' ? '/' + link.href : link.href}>
                   {link.label}
                 </a>
               </li>

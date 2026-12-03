@@ -1,7 +1,6 @@
 import { CATEGORY_ORDER } from '../../lib/audit';
 import type { Category, Metric } from '../../lib/contracts';
 import { missingLabel } from './format';
-import styles from './category-strip.module.css';
 
 const CATEGORY_LABELS: Record<Category, string> = {
   performance: 'Performance',
@@ -23,29 +22,29 @@ type CategoryStripProps = {
  */
 export function CategoryStrip({ categories }: CategoryStripProps) {
   return (
-    <ul className={styles.strip} aria-label="Lighthouse category scores">
+    <ul className="report-category-strip" aria-label="Lighthouse category scores">
       {CATEGORY_ORDER.map((category) => {
         const metric = categories[category];
         const label = CATEGORY_LABELS[category];
         return metric.status === 'available' ? (
-          <li key={category} className={styles.cell}>
-            <span className={styles.value}>
+          <li key={category} className="report-category-cell">
+            <span className="report-category-value">
               {metric.value}
-              <span className={styles.unit} aria-hidden="true">
+              <span className="report-category-unit" aria-hidden="true">
                 /100
               </span>
               <span className="sr-only"> out of 100</span>
             </span>
-            <span className={styles.name}>{label}</span>
-            <span className={styles.reason} />
+            <span className="report-category-name">{label}</span>
+            <span className="report-category-reason" />
           </li>
         ) : (
-          <li key={category} className={styles.cell}>
-            <span className={`${styles.value} ${styles.unavailable}`} aria-label="No score">
+          <li key={category} className="report-category-cell">
+            <span className="report-category-value report-category-unavailable" aria-label="No score">
               &mdash;
             </span>
-            <span className={styles.name}>{label}</span>
-            <span className={styles.reason}>{missingLabel(metric.reason)}</span>
+            <span className="report-category-name">{label}</span>
+            <span className="report-category-reason">{missingLabel(metric.reason)}</span>
           </li>
         );
       })}

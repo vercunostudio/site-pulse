@@ -1,0 +1,129 @@
+/*
+ * The /demo route: a dark intro that keeps the instrument identity, handing
+ * over to the same calm Ivory report field the live flow uses (Electric Blue
+ * top rule marks the handoff).
+ */
+
+.intro {
+  padding-block: clamp(72px, 12vh, 120px) clamp(40px, 7vh, 72px);
+}
+
+.inner {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  max-inline-size: 1280px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 3vw, 40px);
+}
+
+.badge {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 4px;
+  background: var(--color-cantaloupe, #ff965c);
+  color: var(--color-midnight, #090c12);
+  font: 600 0.6875rem/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font: 400 clamp(2.6rem, 6vw, 4.75rem)/1 var(--font-serif, ui-serif, Georgia, serif);
+  letter-spacing: -0.015em;
+  color: var(--color-ivory, #f5f4ed);
+  text-wrap: balance;
+}
+
+.title em {
+  font-style: italic;
+}
+
+.lede {
+  margin: 0;
+  max-inline-size: 56ch;
+  font: 400 1.0625rem/1.6 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-midnight, #a3a6ac);
+}
+
+.metaLine {
+  margin: 0;
+  font: 400 0.75rem/1.5 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  color: var(--color-muted-on-midnight, #a3a6ac);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  margin-block-start: 8px;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 48px;
+  padding-inline: 22px;
+  border: 1px solid var(--color-electric, #205bff);
+  border-radius: 4px;
+  background: var(--color-electric, #205bff);
+  color: var(--color-ivory, #f5f4ed);
+  font: 650 0.9375rem/1 var(--font-sans, system-ui, sans-serif);
+  text-decoration: none;
+}
+
+.cta:hover {
+  background: color-mix(in srgb, var(--color-electric, #205bff) 88%, #000000 12%);
+}
+
+.methodLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 48px;
+  color: var(--color-ivory, #f5f4ed);
+  font: 550 0.9375rem/1.4 var(--font-sans, system-ui, sans-serif);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.methodLink:hover {
+  color: var(--color-cantaloupe, #ff965c);
+}
+
+/* ---- Report field ---------------------------------------------------------- */
+
+.reportField {
+  background: var(--color-ivory, #f5f4ed);
+  color: var(--color-midnight, #090c12);
+  border-block-start: 1px solid var(--color-electric, #205bff);
+  padding-block: clamp(48px, 8vh, 88px);
+}
+
+.reportInner {
+  max-inline-size: 1120px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 3vw, 40px);
+}
+
+@media (width < 640px) {
+  .intro {
+    padding-block: 56px 40px;
+  }
+
+  .actions {
+    align-items: stretch;
+    flex-direction: column;
+    inline-size: 100%;
+  }
+
+  .cta,
+  .methodLink {
+    inline-size: 100%;
+    justify-content: center;
+  }
+}

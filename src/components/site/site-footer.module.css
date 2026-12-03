@@ -55,11 +55,16 @@
   color: var(--color-muted-on-midnight, #a3a6ac);
 }
 
-.dot {
+.dot,
+.dotOnline {
   inline-size: 7px;
   block-size: 7px;
   border-radius: 50%;
   background: var(--color-cantaloupe, #ff965c);
+}
+
+.dotOnline {
+  background: var(--color-electric, #205bff);
 }
 
 /* ---- Section nav --------------------------------------------------------------- */

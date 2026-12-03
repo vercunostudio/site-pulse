@@ -1,5 +1,4 @@
 import type { Recommendation } from '../../lib/contracts';
-import styles from './recommendation-list.module.css';
 
 type RecommendationListProps = {
   /** Up to five catalog recommendations, already ordered by the engine. */
@@ -15,7 +14,7 @@ type RecommendationListProps = {
 export function RecommendationList({ recommendations }: RecommendationListProps) {
   if (recommendations.length === 0) {
     return (
-      <p className={styles.empty}>
+      <p className="report-recommendations-empty">
         No catalog recommendation fired for the measured signals. The score still reports what was
         measured, and the scope notes above describe what an audit covers.
       </p>
@@ -23,22 +22,22 @@ export function RecommendationList({ recommendations }: RecommendationListProps)
   }
 
   return (
-    <ol className={styles.list}>
+    <ol className="report-recommendations-list">
       {recommendations.map((recommendation, index) => (
-        <li key={recommendation.signalId} className={styles.item}>
-          <span className={styles.order} aria-hidden="true">
+        <li key={recommendation.signalId} className="report-recommendations-item">
+          <span className="report-recommendations-order" aria-hidden="true">
             {String(index + 1).padStart(2, '0')}
           </span>
-          <div className={styles.body}>
-            <p className={styles.headline}>
-              <span className={`${styles.priority} ${styles[recommendation.priority]}`}>
+          <div className="report-recommendations-body">
+            <p className="report-recommendations-headline">
+              <span className={`report-recommendations-priority report-recommendations-${recommendation.priority}`}>
                 {recommendation.priority === 'high' ? 'High priority' : 'Medium priority'}
               </span>
               {recommendation.title}
             </p>
-            <p className={styles.impact}>{recommendation.impact}</p>
-            <p className={styles.action}>
-              <span className={styles.actionLabel}>Action</span>
+            <p className="report-recommendations-impact">{recommendation.impact}</p>
+            <p className="report-recommendations-action">
+              <span className="report-recommendations-actionLabel">Action</span>
               {recommendation.action}
             </p>
           </div>

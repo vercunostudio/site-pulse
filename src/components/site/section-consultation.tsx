@@ -1,3 +1,4 @@
+import { ConsultationAction } from '../report/consultation-action';
 import { SectionHeading } from './section-heading';
 import { Reveal } from './reveal';
 import styles from './section-consultation.module.css';
@@ -36,20 +37,11 @@ export function SectionConsultation({ consultationUrl }: SectionConsultationProp
 
         <Reveal delay={80}>
           <div className={styles.ctaRow}>
-            {enabled ? (
-              <a
-                className={styles.cta}
-                href={consultationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Book a VERCUNO consultation
-              </a>
-            ) : (
-              <button className={`${styles.cta} ${styles.ctaDisabled}`} type="button" disabled>
-                Book a VERCUNO consultation
-              </button>
-            )}
+            <ConsultationAction
+              url={enabled ? consultationUrl : undefined}
+              className={styles.cta}
+              disabledClassName={styles.ctaDisabled}
+            />
             <p className={styles.ctaNote} role="status">
               {enabled
                 ? 'Opens the VERCUNO consultation page in a new tab.'

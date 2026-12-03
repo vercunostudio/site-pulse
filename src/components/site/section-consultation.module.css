@@ -37,7 +37,7 @@
 }
 
 .cta:hover {
-  background: color-mix(in srgb, var(--color-electric, #205bff) 86%, #ffffff 14%);
+  background: color-mix(in srgb, var(--color-electric, #205bff) 88%, #000000 12%);
 }
 
 .cta:active {

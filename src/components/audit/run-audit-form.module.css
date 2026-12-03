@@ -31,7 +31,7 @@
 }
 
 .input::placeholder {
-  color: color-mix(in srgb, var(--color-muted-on-midnight, #a3a6ac) 72%, transparent);
+  color: var(--color-muted-on-midnight, #a3a6ac);
 }
 
 .input:focus-visible {
@@ -57,11 +57,58 @@
 }
 
 .submit:hover {
-  background: color-mix(in srgb, var(--color-electric, #205bff) 86%, #ffffff 14%);
+  background: color-mix(in srgb, var(--color-electric, #205bff) 88%, #000000 12%);
 }
 
 .submit:active {
   background: color-mix(in srgb, var(--color-electric, #205bff) 92%, #000000 8%);
+}
+
+/* Disabled stays readable on its own palette — no opacity tricks. */
+.submit[aria-disabled='true'] {
+  border-color: color-mix(in srgb, var(--color-ivory, #f5f4ed) 26%, transparent);
+  background: transparent;
+  color: var(--color-muted-on-midnight, #a3a6ac);
+  cursor: progress;
+}
+
+/* ---- Share consent (opt-in, default off) -------------------------------- */
+
+.consent {
+  display: grid;
+  gap: 4px;
+}
+
+.consentRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.checkbox {
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 0;
+  accent-color: var(--color-electric, #205bff);
+  cursor: pointer;
+}
+
+.checkbox:disabled {
+  cursor: progress;
+}
+
+.consentLabel {
+  font: 550 0.875rem/1.2 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-ivory, #f5f4ed);
+  cursor: pointer;
+}
+
+.consentNote {
+  margin: 0;
+  padding-inline-start: 30px;
+  font: 400 0.75rem/1.5 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-muted-on-midnight, #a3a6ac);
+  max-inline-size: 52ch;
 }
 
 .hint {
@@ -70,6 +117,18 @@
   font: 400 0.875rem/1.45 var(--font-sans, system-ui, sans-serif);
   color: var(--color-muted-on-midnight, #a3a6ac);
   max-inline-size: 520px;
+}
+
+.hintLink {
+  color: var(--color-ivory, #f5f4ed);
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.hintLink:hover {
+  color: var(--color-cantaloupe, #ff965c);
 }
 
 .problem {

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../../public/sitepulse-report/components.css";
 
 /*
  * Design tokens from docs/DESIGN_DIRECTION.md (Digital Diagnostic Instrument).

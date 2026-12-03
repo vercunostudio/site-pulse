@@ -1,6 +1,7 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useId, useState, type RefObject } from 'react';
+import Link from 'next/link';
 import type { InstrumentState } from '../../lib/instrument/state';
 import { checkUrl } from './validate-url';
 import styles from './run-audit-form.module.css';
@@ -8,59 +9,65 @@ import styles from './run-audit-form.module.css';
 type RunAuditFormProps = {
   /** Report instrument state changes upward so the renderers share one signal. */
   onState: (state: InstrumentState) => void;
+  /** Parent owns the request lifecycle; the form only validates and submits. */
+  onSubmit: (input: { url: string; share: boolean }) => void;
+  /** True while a request is pending: submissions are blocked, not retried. */
+  running: boolean;
+  /** Server-derived availability of the live audit route. */
+  liveAudits: boolean;
+  /** Exposed so "Run another audit" can return focus to the field. */
+  inputRef: RefObject<HTMLInputElement | null>;
 };
 
 /**
- * Hero URL form (WP06D.1 scope). The live audit route does not exist at this
- * checkpoint (WP07), and `AUDITS_ENABLED` is `false` by default, so a valid
- * submission answers with the documented disabled behaviour instead of
- * fabricating progress or a result. No fake percentages, no fake scan.
+ * Hero URL form (WP06D.1). Validation is cosmetic input hygiene; the server
+ * (WP02 policy + WP07 route) remains the trust boundary. Share is opt-in with
+ * its public scope shown before the choice, per docs/PRODUCT_SPEC.md. While a
+ * request runs, the form reports status without inventing progress.
  */
-export function RunAuditForm({ onState }: RunAuditFormProps) {
+export function RunAuditForm({ onState, onSubmit, running, liveAudits, inputRef }: RunAuditFormProps) {
   const urlId = useId();
+  const shareId = useId();
   const statusId = useId();
-  const input = useRef<HTMLInputElement>(null);
+  const consentNoteId = useId();
   const [value, setValue] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [share, setShare] = useState(false);
 
   function handleFocus() {
+    if (running) return; // running / success / error override focus.
     setProblem(null);
-    setNotice(null);
     onState('input-focus');
   }
 
   function handleBlur() {
-    // running / success / error override focus; editing returns to focus.
-    if (input.current !== document.activeElement) onState('idle');
+    // Focus edits never demote a running, successful or failed run.
+    if (!running && inputRef.current !== document.activeElement) onState('idle');
   }
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (running) return;
     const check = checkUrl(value);
     if (!check.ok) {
       // Focus before setting the problem: handleFocus clears messages, and
       // running it first keeps the validation message visible instead of
       // erasing it in the same update batch.
-      input.current?.focus();
+      inputRef.current?.focus();
       setProblem(check.reason);
-      setNotice(null);
       onState('error');
       return;
     }
 
-    // Documented unavailable behaviour until WP07 wires POST /api/audits.
     setProblem(null);
-    setNotice('Live audits are offline in this build — nothing was sent. The audit engine connects in an upcoming integration.');
-    onState('idle');
+    onSubmit({ url: check.value, share });
+    setShare(false);
   }
 
   function handleInput(event: React.ChangeEvent<HTMLInputElement>) {
     setValue(event.target.value);
-    if (problem !== null) {
-      setProblem(null);
-      onState('input-focus');
-    }
+    if (problem !== null) setProblem(null);
+    if (!running) onState('input-focus');
   }
 
   return (
@@ -70,11 +77,11 @@ export function RunAuditForm({ onState }: RunAuditFormProps) {
       </label>
       <div className={styles.row}>
         <input
-          ref={input}
+          ref={inputRef}
           id={urlId}
           className={styles.input}
           type="url"
-          name="url"
+          readOnly={running}
           inputMode="url"
           autoComplete="url"
           spellCheck={false}
@@ -84,21 +91,54 @@ export function RunAuditForm({ onState }: RunAuditFormProps) {
           onFocus={handleFocus}
           onBlur={handleBlur}
           aria-invalid={problem !== null}
-          aria-describedby={problem !== null || notice !== null ? statusId : undefined}
+          aria-describedby={statusId}
         />
-        <button className={styles.submit} type="submit">
-          Run audit
+        <button className={styles.submit} type="submit" aria-disabled={running}>
+          {running ? 'Measuring…' : 'Run audit'}
         </button>
       </div>
+
+      <div className={styles.consent}>
+        <div className={styles.consentRow}>
+          <input
+            id={shareId}
+            className={styles.checkbox}
+            type="checkbox"
+            checked={share}
+            aria-describedby={consentNoteId}
+            onChange={(event) => setShare(event.target.checked)}
+            disabled={running}
+          />
+          <label className={styles.consentLabel} htmlFor={shareId}>
+            Create a shareable link
+          </label>
+        </div>
+        <p className={styles.consentNote} id={consentNoteId}>
+          Anyone with the link can open this report for seven days. The page path is not included
+          in the shared report.
+        </p>
+      </div>
+
       <p className={styles.hint} id={statusId} role="status">
-        {problem !== null && (
-          <span className={styles.problem}>{problem}</span>
-        )}
-        {problem === null && notice !== null && <span>{notice}</span>}
-        {problem === null && notice === null && (
+        {problem !== null && <span className={styles.problem}>{problem}</span>}
+        {problem === null && running && (
           <span>
-            One public page, one mobile profile. When live audits are on, the URL you submit is
-            sent to Google&apos;s PageSpeed service — avoid sensitive addresses.
+            Measuring on a mobile profile. The report can take about two minutes.
+          </span>
+        )}
+        {problem === null && !running && !liveAudits && (
+          <span>
+            Live audits are currently offline. The{' '}
+            <Link className={styles.hintLink} href="/demo">
+              demo report
+            </Link>{' '}
+            opens without any provider call.
+          </span>
+        )}
+        {problem === null && !running && liveAudits && (
+          <span>
+            One public page, one mobile profile. The URL you submit is sent to the
+            Google PageSpeed service — avoid sensitive addresses.
           </span>
         )}
       </p>
