@@ -3,7 +3,7 @@ import type { InstrumentState } from '../../../lib/instrument/state';
 const SAMPLE_HZ = 240;
 const SAMPLE_SECONDS = 1 / SAMPLE_HZ;
 export const SWEEP_SAMPLES = 4.8 * SAMPLE_HZ;
-export const TRAIL_SAMPLES = SWEEP_SAMPLES / 4;
+export const TRAIL_SAMPLES = SWEEP_SAMPLES / 2.4;
 const PROFILE_BLEND = 1 - Math.exp(-SAMPLE_SECONDS / 0.07);
 const BEAT_VARIATION = [1, 1.018, 0.987, 1.009, 0.978, 1.014] as const;
 

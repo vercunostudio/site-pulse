@@ -7,12 +7,12 @@ import { staticImages } from './ascii-display';
 import type { DisplayMode } from './ascii-model';
 import styles from './ascii.module.css';
 
-type AsciiDiagnosticProps = { paused: boolean; state?: InstrumentState };
+type AsciiDiagnosticProps = { paused: boolean; state?: InstrumentState; defaultMode?: DisplayMode };
 const modes = { ascii: 'ASCII', dither: 'Dither' } as const;
 
 /** The host coordinates state and pause with the ECG. The display mode is local. */
-export function AsciiDiagnostic({ paused, state = 'idle' }: AsciiDiagnosticProps) {
-  const [mode, setMode] = useState<DisplayMode>('ascii');
+export function AsciiDiagnostic({ paused, state = 'idle', defaultMode = 'ascii' }: AsciiDiagnosticProps) {
+  const [mode, setMode] = useState<DisplayMode>(defaultMode);
   const group = useId();
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<ReturnType<typeof mountAscii>>(null);

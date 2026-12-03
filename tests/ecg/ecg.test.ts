@@ -219,7 +219,17 @@ test('splits the path at the sweep edge and preserves the trailing trace', () =>
   assert.ok(view.heads.some(([x], index) => index && view.heads[index - 1][0] > 1350 && x < 80));
   assert.ok(view.strokes.every((span) => span.every((x, index) => index === 0 || x >= span[index - 1])));
   assert.ok(view.strokes.some((span) => span[0] < 5 && span.at(-1)! < 200));
-  assert.ok(view.strokes.some((span) => span[0] > 1050 && span.at(-1)! > 1430));
+  // The wrapped tail keeps the previous sweep visible past the right edge.
+  // Its earliest start is bound by the persistence ratio: at 1440px a
+  // TRAIL_SAMPLES = SWEEP_SAMPLES / 2.4 trail puts it at ≈840px, so accept
+  // spans starting right of that bound only.
+  assert.ok(view.strokes.some((span) => span[0] > 830 && span.at(-1)! > 1430));
+  // Persistence regression: the visible trail covers ≈42% of the sweep
+  // (> 1.8s of the 4.8s sweep at 240Hz), not the old 25%.
+  assert.ok(
+    view.strokes.some((span) => span.at(-1)! - span[0] >= 1440 * (1 / 2.4) * 0.92),
+    'wrapped tail span should cover the persistence width',
+  );
   view.renderer!.dispose();
 });
 

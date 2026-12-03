@@ -74,9 +74,9 @@ function paintEcg(
     const headX = (headSample - origin) * pixelsPerSample;
     const gradient = context.createLinearGradient(headX - tailWidth, 0, headX, 0);
     gradient.addColorStop(0, rgba(blue, 0));
-    gradient.addColorStop(0.34, rgba(blue, 0.36 * intensity));
-    gradient.addColorStop(0.78, rgba(blue, 0.72 * intensity));
-    gradient.addColorStop(1, rgba(headColor, Math.min(1, 0.92 * intensity)));
+    gradient.addColorStop(0.34, rgba(blue, 0.52 * intensity));
+    gradient.addColorStop(0.78, rgba(blue, 0.88 * intensity));
+    gradient.addColorStop(1, rgba(headColor, Math.min(1, intensity)));
 
     context.beginPath();
     context.moveTo((first - origin) * pixelsPerSample, baseline - model.valueAt(first) * amplitude);

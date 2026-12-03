@@ -19,7 +19,7 @@ const profiles: Record<InstrumentState, Profile> = {
 
 export type Pose = Profile & { pitch: number; yaw: number; roll: number };
 
-const rest = { pitch: 0.21, yaw: -0.55, roll: -0.025 };
+const rest = { pitch: 0.3, yaw: -0.72, roll: -0.03 };
 const ease = (x: number) => x * x * (3 - 2 * x);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 

@@ -1,8 +1,8 @@
 .instrument {
   --grid-cell: 16px;
   --grid-major: calc(5 * var(--grid-cell));
-  --grid-minor-ink: color-mix(in srgb, var(--color-electric, #205bff) 9%, transparent);
-  --grid-major-ink: color-mix(in srgb, var(--color-electric, #205bff) 16%, transparent);
+  --grid-minor-ink: color-mix(in srgb, var(--color-electric, #205bff) 6%, transparent);
+  --grid-major-ink: color-mix(in srgb, var(--color-electric, #205bff) 11%, transparent);
   position: absolute;
   inset: 0;
   overflow: hidden;
