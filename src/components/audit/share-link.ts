@@ -44,5 +44,5 @@ export function shareExpiryCopy(expiresAt: string): string {
 export function shareUnavailableCopy(reason: 'rate_limited' | 'store_unavailable'): string {
   return reason === 'rate_limited'
     ? 'The share limit has been reached for today. The report itself is unaffected.'
-    : 'The share storage is temporarily unavailable, so no link was created. The report itself is unaffected.';
+    : 'Share storage is temporarily unavailable. A share link could not be confirmed. The report itself is unaffected.';
 }

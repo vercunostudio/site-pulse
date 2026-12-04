@@ -62,7 +62,7 @@ const CATALOG: Record<SignalId, { title: string; impact: string; action: string 
     // Lighthouse assesses strong HSTS; a failing score must not be read as a
     // missing header (see SECURITY_REQUIREMENTS.md).
     title: 'Strong HSTS was not detected',
-    impact: 'Browsers cannot be instructed to require HTTPS on future visits.',
+    impact: 'A short or incomplete HSTS policy offers less protection against future HTTP access.',
     action: 'Deploy Strict-Transport-Security with a long max-age once every response is served over HTTPS.',
   },
 };

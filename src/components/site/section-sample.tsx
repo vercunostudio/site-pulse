@@ -24,7 +24,7 @@ export function SectionSample() {
               A report, before you <em>run</em> one.
             </>
           }
-          lede="This is the demo fixture: a complete sample audit assembled by the same deterministic pipeline as live results, and labeled as sample data wherever it appears. Live audits connect in an upcoming integration."
+          lede="Explore a complete audit built from sample data. Live audits use the same report layout and scoring rules."
         />
 
         <Reveal className={styles.sheetWrap}>
@@ -34,9 +34,7 @@ export function SectionSample() {
         <Reveal>
           <div className={styles.noteRow}>
             <p className={styles.note}>
-              The sample is generated from a fixed fixture in the repository, offline, with no
-              provider call. When live audits open, real results render through these same
-              components.
+              The sample uses fixed data. Opening it makes no request to Google PageSpeed Insights.
             </p>
             <a className={styles.methodLink} href="#method">
               How the score is calculated

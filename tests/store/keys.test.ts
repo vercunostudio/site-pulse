@@ -47,11 +47,23 @@ test('IPv6 identities collapse to the /64 prefix', () => {
     hashRequesterIdentity(crypto, '2001:db8:1234:5678:0000:0000:0000:0001'),
     hashRequesterIdentity(crypto, '2001:db8:1234:5678::1'),
   );
-  // IPv4-mapped addresses share the mapped /64 bucket.
+  // IPv4-mapped addresses share the corresponding IPv4 identity.
   assert.equal(
+    hashRequesterIdentity(crypto, '::ffff:203.0.113.7'),
+    hashRequesterIdentity(crypto, '203.0.113.7'),
+  );
+  assert.notEqual(
     hashRequesterIdentity(crypto, '::ffff:203.0.113.7'),
     hashRequesterIdentity(crypto, '::ffff:203.0.113.8'),
   );
+});
+
+test('IPv6 identity handles long compression and equivalent mapped spellings', () => {
+  assert.equal(hashRequesterIdentity(crypto, '2600::'),
+    hashRequesterIdentity(crypto, '2600:0:0:0:0:0:0:0'));
+  assert.notEqual(hashRequesterIdentity(crypto, '2600::'), hashRequesterIdentity(crypto, undefined));
+  assert.equal(hashRequesterIdentity(crypto, '0:0:0:0:0:ffff:cb00:7107'),
+    hashRequesterIdentity(crypto, '203.0.113.7'));
 });
 
 test('missing or unparseable identities share one limited fallback bucket', () => {

@@ -6,7 +6,7 @@ import { AsciiDiagnostic } from '../instrument/ascii/AsciiDiagnostic';
 import { RunAuditForm } from '../audit/run-audit-form';
 import { AuditResult } from '../audit/audit-result';
 import { AuditFailure } from '../audit/audit-failure';
-import { requestAudit } from '../audit/api-client';
+import { requestAuditWithDeadline } from '../audit/api-client';
 import { INITIAL_AUDIT_FLOW, reduceAuditFlow } from '../audit/audit-flow';
 import type { InstrumentState } from '../../lib/instrument/state';
 import styles from './instrument-hero.module.css';
@@ -96,7 +96,7 @@ export function InstrumentHero({ liveAudits, consultationUrl }: InstrumentHeroPr
 
     // The availability label describes the page render. The POST decides
     // whether this specific run can proceed.
-    void requestAudit(input, fetch, run.signal).then((result) => {
+    void requestAuditWithDeadline(input, fetch, run.signal).then((result) => {
       if (activeRun.current !== run || run.signal.aborted) return;
       if (result.ok) {
         dispatch({ type: 'succeed', response: result.body });

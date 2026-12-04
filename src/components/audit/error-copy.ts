@@ -1,6 +1,6 @@
 /**
  * User-facing copy for audit failures, keyed by the documented API codes
- * (docs/API_CONTRACTS.md) plus the client-only network state. This is the
+ * (docs/API_CONTRACTS.md) plus client-only failures. This is the
  * local wording used for every failure. Response message text is ignored.
  *
  * Copy rules: honest about what happened, no invented detail, no internal
@@ -25,6 +25,7 @@ export const FAILURE_COPY: Record<UiFailureCode, string> = {
   UPSTREAM_TIMEOUT: 'The audit took too long. Try again later.',
   INTERNAL_ERROR: 'Something went wrong while processing the audit.',
   NETWORK_UNAVAILABLE: 'SitePulse could not reach the audit service. Check your connection and try again.',
+  CLIENT_TIMEOUT: 'SitePulse stopped waiting for the audit result. Check your connection, then try again. The previous audit may still be running.',
 };
 
 /** Guard for codes read from a response body: unknown strings fall back. */

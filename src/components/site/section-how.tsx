@@ -19,8 +19,7 @@ const STEPS = [
 
 /**
  * Section 04 (WP06D.2): the actual diagnostic workflow, three steps on a
- * quiet vertical rail. No invented capabilities: this is exactly what the
- * product does today and what it will do once the live route integrates.
+ * quiet vertical rail, with a pointer to the labeled sample report.
  */
 export function SectionHow() {
   return (
@@ -40,8 +39,7 @@ export function SectionHow() {
 
           <Reveal>
             <p className={styles.note}>
-              Live runs connect in an upcoming integration. Until then the form answers honestly and
-              the sample above shows the full report shape.
+              The sample above shows what a complete report includes.
             </p>
           </Reveal>
         </div>

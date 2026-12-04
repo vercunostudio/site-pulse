@@ -36,7 +36,9 @@ export function AuditFailure({ failure, onRunAnother, focusRef }: AuditFailurePr
       <div className={styles.inner}>
         <p className={styles.eyebrow}>Audit status</p>
         <h2 className={styles.title}>
-          The audit did not <em>complete</em>.
+          {failure.code === 'CLIENT_TIMEOUT'
+            ? <>The audit response <em>timed out</em>.</>
+            : <>The audit did not <em>complete</em>.</>}
         </h2>
         <p className={styles.message} role="alert">
           {failure.message}

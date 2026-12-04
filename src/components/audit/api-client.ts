@@ -3,8 +3,8 @@ import type { AuditErrorCode, AuditRequest, AuditResponse, ShareOutcome } from '
 import { fallbackFailureCopy, isKnownFailureCode } from './error-copy';
 import { isSharePath } from './share-link';
 
-/** Extends the wire codes with the one state the browser itself can produce. */
-export type UiFailureCode = AuditErrorCode | 'NETWORK_UNAVAILABLE';
+/** Extends the wire codes with browser-only failures. */
+export type UiFailureCode = AuditErrorCode | 'NETWORK_UNAVAILABLE' | 'CLIENT_TIMEOUT';
 
 export type AuditFailure = {
   code: UiFailureCode;
@@ -21,6 +21,8 @@ export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
 const MAX_RESPONSE_BYTES = 36 * 1024; // 32 KiB snapshot plus response envelope.
 const REQUEST_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+// Allow the platform's 120-second function budget plus time for delivery.
+export const CLIENT_AUDIT_DEADLINE_MS = 125_000;
 
 async function readJson(response: Response): Promise<unknown> {
   const mediaType = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
@@ -125,7 +127,8 @@ export async function requestAudit(
   const parsed = await readJson(response);
   if (!response.ok) {
     const error = isRecord(parsed) && isRecord(parsed.error) ? parsed.error : null;
-    if (!error || !isKnownFailureCode(error.code) || error.code === 'NETWORK_UNAVAILABLE') {
+    if (!error || !isKnownFailureCode(error.code)
+      || error.code === 'NETWORK_UNAVAILABLE' || error.code === 'CLIENT_TIMEOUT') {
       return failure('INTERNAL_ERROR');
     }
     const code = error.code;
@@ -146,4 +149,28 @@ export async function requestAudit(
 
   const body = response.status === 200 ? readAuditResponse(parsed, payload) : null;
   return body ? { ok: true, body } : failure('INTERNAL_ERROR');
+}
+
+/** Bound both fetch and body reading, even if the transport is slow to acknowledge abort. */
+export async function requestAuditWithDeadline(
+  input: { url: string; share: boolean },
+  fetchImpl: FetchLike,
+  navigationSignal: AbortSignal,
+): Promise<AuditCallResult> {
+  if (navigationSignal.aborted) return failure('NETWORK_UNAVAILABLE');
+
+  const deadline = new AbortController();
+  const signal = AbortSignal.any([navigationSignal, deadline.signal]);
+  let onAbort: () => void = () => {};
+  const stopped = new Promise<AuditCallResult>((resolve) => {
+    onAbort = () => resolve(failure(deadline.signal.aborted ? 'CLIENT_TIMEOUT' : 'NETWORK_UNAVAILABLE'));
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+  const timer = setTimeout(() => deadline.abort(), CLIENT_AUDIT_DEADLINE_MS);
+  try {
+    return await Promise.race([stopped, requestAudit(input, fetchImpl, signal)]);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', onAbort);
+  }
 }

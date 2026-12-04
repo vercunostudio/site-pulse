@@ -4,6 +4,7 @@ import { after, before, test } from 'node:test';
 import type { AuditResponse } from '../../src/lib/contracts';
 import { isValidShareId, SHARE_TTL_SECONDS, StoreError } from '../../src/lib/server/store';
 import { completeSnapshot, partialSnapshot } from '../store/helpers';
+import { buildAuditSnapshot, selectRecommendations } from '../../src/lib/audit';
 import {
   API_KEY, REDIS_TOKEN, TARGET, assertRedacted, auditRequest, expectAuditError, makeHarness,
 } from './harness';
@@ -160,6 +161,7 @@ test('validates persisted DTOs and strips uncontracted fields from cache and rep
     { ...contaminated, source: 'demo' },
     { ...contaminated, target: { ...contaminated.target, auditedOrigin: TARGET } },
     { ...contaminated, categories: {} },
+    { ...contaminated, health: { status: 'complete', score: 0, coveragePercent: 100 } },
     { ...contaminated, recommendations: [{
       signalId: 'image-alt', priority: 'high', title: '<script>' + API_KEY, impact: 'unsafe', action: 'unsafe',
     }] },
@@ -175,6 +177,40 @@ test('validates persisted DTOs and strips uncontracted fields from cache and rep
   }
 });
 
+test('keeps reports with the exact legacy HSTS copy readable and projects current wording', async () => {
+  const snapshot = completeSnapshot();
+  snapshot.security.strongHsts = { status: 'needs_attention' };
+  snapshot.recommendations = selectRecommendations({ signals: {}, security: snapshot.security });
+  snapshot.recommendations[0].impact = 'Browsers cannot be instructed to require HTTPS on future visits.';
+  const h = makeHarness({
+    redis: async (stage, _command, run) => stage === 'get-share' ? JSON.stringify(snapshot) : run(),
+  });
+  const response = await h.get(VALID_ID);
+  expectPrivateHtml(response, 200);
+  const html = await response.text();
+  assert.match(html, /short or incomplete HSTS policy/);
+  assert.doesNotMatch(html, /Browsers cannot be instructed/);
+});
+
+test('accepts an aggregate that can only be reproduced from unrounded category values', async () => {
+  const original = completeSnapshot();
+  const category = (value: number) => ({ status: 'available', value } as const);
+  const snapshot = buildAuditSnapshot({
+    ...original,
+    rawCategories: {
+      performance: category(0.7251), accessibility: category(0.9351),
+      seo: category(0.8351), bestPractices: category(0.6451),
+    },
+    signals: {},
+  });
+  assert.deepEqual(snapshot.health, { status: 'complete', score: 78, coveragePercent: 100 });
+  assert.deepEqual(Object.values(snapshot.categories).map((item) => item.status === 'available' ? item.value : null),
+    [73, 94, 84, 65]);
+  const h = makeHarness({
+    redis: async (stage, _command, run) => stage === 'get-share' ? JSON.stringify(snapshot) : run(),
+  });
+  expectPrivateHtml(await h.get(VALID_ID), 200);
+});
 
 test('renders partial and unavailable scores through the same script-free report sheet', async () => {
   const unavailable = partialSnapshot();

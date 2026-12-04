@@ -4,6 +4,13 @@ import { test } from 'node:test';
 import { createAuditStore, StoreError } from '../../src/lib/server/store';
 import { completeSnapshot, makeStore, urlVariant } from './helpers';
 
+test('rejects oversized stored data before parsing, including multibyte text', async () => {
+  const payload = JSON.stringify({ ...completeSnapshot(), ignored: 'é'.repeat(20_000) });
+  const { store } = makeStore({ executor: async () => payload });
+  assert.equal(await store.getShare('AAAAAAAAAAAAAAAAAAAAAA'), null);
+  assert.equal(await store.getSnapshot(urlVariant(0)), null);
+});
+
 test('a failing Redis executor fails closed on every operation', async () => {
   const { store } = makeStore({ executor: async () => { throw new Error('synthetic redis outage'); } });
   for (const attempt of [

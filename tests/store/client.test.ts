@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createRestExecutor, REDIS_DEADLINE_MS, StoreError } from '../../src/lib/server/store';
+import { MAX_REDIS_RESPONSE_BYTES, MAX_SNAPSHOT_BYTES } from '../../src/lib/server/store/client';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -49,6 +50,26 @@ test('passes through null results and array results', async () => {
     fetchImpl: async () => jsonResponse({ result: [0, 'token'] }),
   });
   assert.deepEqual(await arrayExecutor(['EVAL', 'script', 1, 'k']), [0, 'token']);
+});
+
+test('reads a maximum snapshot envelope and cancels oversized chunked responses', async () => {
+  const snapshot = '\u0001'.repeat(MAX_SNAPSHOT_BYTES);
+  const allowed = createRestExecutor({ ...OPTIONS, fetchImpl: async () => jsonResponse({ result: [1, snapshot] }) });
+  assert.deepEqual(await allowed(['GET', 'k']), [1, snapshot]);
+
+  let cancelled = false;
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(MAX_REDIS_RESPONSE_BYTES));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; },
+  });
+  const oversized = createRestExecutor({
+    ...OPTIONS, fetchImpl: async () => new Response(body, { headers: { 'content-encoding': 'gzip' } }),
+  });
+  await assert.rejects(oversized(['GET', 'k']), { kind: 'unavailable', message: /size limit/ });
+  assert.equal(cancelled, true);
 });
 
 test('maps HTTP failures, provider errors and malformed bodies to typed unavailable errors', async () => {

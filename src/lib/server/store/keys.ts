@@ -50,51 +50,29 @@ export function hashRequesterIdentity(crypto: StoreCrypto, rawIp: string | undef
     const family = isIP(rawIp);
     if (family === 4) return crypto.hmac(IDENTITY_DOMAIN, 'v4', rawIp);
     if (family === 6) {
-      const prefix64 = ipv6Prefix64(rawIp);
-      if (prefix64 !== undefined) return crypto.hmac(IDENTITY_DOMAIN, 'v6-64', prefix64);
+      const canonical = URL.parse(`http://[${rawIp}]/`)?.hostname.slice(1, -1);
+      if (canonical) {
+        const groups = expandIpv6(canonical);
+        if (groups.slice(0, 6).join(':') === '0:0:0:0:0:ffff') {
+          const high = Number.parseInt(groups[6], 16);
+          const low = Number.parseInt(groups[7], 16);
+          return crypto.hmac(IDENTITY_DOMAIN, 'v4', [high >> 8, high & 255, low >> 8, low & 255].join('.'));
+        }
+        const prefix64 = groups.slice(0, 4).map((group) => group.padStart(4, '0')).join(':');
+        return crypto.hmac(IDENTITY_DOMAIN, 'v6-64', prefix64);
+      }
     }
   }
   return crypto.hmac(IDENTITY_DOMAIN, IDENTITY_SHARED_BUCKET);
 }
 
-/** Expands an IPv6 address and returns the zeroed interface half (h1:h2:h3:h4). */
-function ipv6Prefix64(input: string): string | undefined {
-  let groups: string[];
-  if (input.includes('::')) {
-    if (input.split('::').length > 2) return undefined;
-    const [head, tail] = input.split('::');
-    const left = head === '' ? [] : head.split(':');
-    const right = tail === '' ? [] : tail.split(':');
-    const lastRight = right[right.length - 1];
-    if (lastRight !== undefined && lastRight.includes('.')) {
-      const embedded = right.pop();
-      if (embedded === undefined) return undefined;
-      const converted = embeddedIpv4ToGroups(embedded);
-      if (converted === undefined) return undefined;
-      right.push(...converted);
-    }
-    const missing = 8 - left.length - right.length;
-    if (missing < 1 || missing > 6) return undefined;
-    groups = [...left, ...Array<string>(missing).fill('0'), ...right];
-  } else {
-    groups = input.split(':');
-  }
-  if (groups.length !== 8) return undefined;
-  for (const group of groups) {
-    if (!/^[0-9A-Fa-f]{1,4}$/.test(group)) return undefined;
-  }
-  return groups.slice(0, 4).map((group) => group.toLowerCase().padStart(4, '0')).join(':');
-}
-
-function embeddedIpv4ToGroups(embedded: string): string[] | undefined {
-  const parts = embedded.split('.');
-  if (parts.length !== 4) return undefined;
-  const bytes = parts.map((part) => Number(part));
-  if (bytes.some((byte) => !Number.isInteger(byte) || byte < 0 || byte > 255)) return undefined;
-  return [
-    ((bytes[0]! << 8) | bytes[1]!).toString(16),
-    ((bytes[2]! << 8) | bytes[3]!).toString(16),
-  ];
+/** Expand the canonical IPv6 serialization from WHATWG URL. */
+function expandIpv6(address: string): string[] {
+  const [head, tail] = address.split('::');
+  if (tail === undefined) return head.split(':');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  return [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right];
 }
 
 const CACHE_DOMAIN = 'sitepulse:cache:v1';

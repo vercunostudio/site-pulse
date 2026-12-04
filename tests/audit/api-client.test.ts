@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { AuditResponse } from '../../src/lib/contracts';
-import { requestAudit, type FetchLike } from '../../src/components/audit/api-client';
+import { CLIENT_AUDIT_DEADLINE_MS, requestAudit, requestAuditWithDeadline, type FetchLike } from '../../src/components/audit/api-client';
 import { FAILURE_COPY } from '../../src/components/audit/error-copy';
 import { completeSnapshot, partialSnapshot } from '../store/helpers';
 
@@ -69,6 +69,65 @@ test('passes an injected signal through to the transport', async () => {
   assert.equal(calls[0].init?.signal, controller.signal);
 });
 
+test('a stalled audit aborts at the client deadline and permits a new manual request', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const delayed = Promise.withResolvers<Response>();
+  const { calls, fetchImpl } = fakeFetch((_call, index) => index === 0 ? delayed.promise : jsonResponse(validResponse()));
+  const input = { url: 'https://fixture-site.dev', share: false };
+  const first = requestAuditWithDeadline(input, fetchImpl, new AbortController().signal);
+  t.mock.timers.tick(CLIENT_AUDIT_DEADLINE_MS - 1);
+  assert.equal(calls[0].init?.signal?.aborted, false);
+  t.mock.timers.tick(1);
+  assert.equal(calls[0].init?.signal?.aborted, true);
+  assert.deepEqual(await first, {
+    ok: false, failure: { code: 'CLIENT_TIMEOUT', message: FAILURE_COPY.CLIENT_TIMEOUT },
+  });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(await requestAuditWithDeadline(input, fetchImpl, new AbortController().signal), {
+    ok: true, body: validResponse(),
+  });
+  delayed.resolve(jsonResponse(validResponse()));
+  t.mock.timers.tick(CLIENT_AUDIT_DEADLINE_MS);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].init?.signal?.aborted, false, 'cleared the timer after success');
+});
+
+test('client deadline also covers a stalled response stream', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let transport: AbortSignal | null | undefined;
+  const started = Promise.withResolvers<void>();
+  const pending = requestAuditWithDeadline({ url: 'fixture-site.dev', share: false }, async (_url, init) => {
+    transport = init?.signal;
+    const body = new ReadableStream({
+      pull() { started.resolve(); },
+      start(controller) {
+        transport?.addEventListener('abort', () => controller.error(transport?.reason), { once: true });
+      },
+    }, { highWaterMark: 0 });
+    return new Response(body, { headers: { 'content-type': 'application/json' } });
+  }, new AbortController().signal);
+  await started.promise;
+  t.mock.timers.tick(CLIENT_AUDIT_DEADLINE_MS);
+  assert.equal(transport?.aborted, true);
+  const result = await pending;
+  assert.ok(!result.ok);
+  assert.equal(result.failure.code, 'CLIENT_TIMEOUT');
+});
+
+test('navigation aborts transport and an already abandoned request does not start', async () => {
+  const navigation = new AbortController();
+  const { calls, fetchImpl } = fakeFetch(() => new Promise(() => {}));
+  const input = { url: 'fixture-site.dev', share: false };
+  const pending = requestAuditWithDeadline(input, fetchImpl, navigation.signal);
+  navigation.abort();
+  assert.equal(calls[0].init?.signal?.aborted, true);
+  const result = await pending;
+  assert.ok(!result.ok);
+  assert.equal(result.failure.code, 'NETWORK_UNAVAILABLE');
+  await requestAuditWithDeadline(input, fetchImpl, navigation.signal);
+  assert.equal(calls.length, 1);
+});
+
 test('returns the parsed body for a well-formed success response', async () => {
   const body = validResponse();
   const { fetchImpl } = fakeFetch(() => jsonResponse(body, { headers: { 'cache-control': 'no-store' } }));
@@ -92,7 +151,8 @@ test('maps a documented API error body to its code, message, request id and Retr
 });
 
 test('falls back to SitePulse copy when the error body is missing or malformed', async () => {
-  for (const payload of [null, 'nope', { error: null }, { error: { code: 'NOT_A_REAL_CODE' } }, {}]) {
+  for (const payload of [null, 'nope', { error: null }, { error: { code: 'NOT_A_REAL_CODE' } },
+    { error: { code: 'CLIENT_TIMEOUT' } }, {}]) {
     const { fetchImpl } = fakeFetch(() => jsonResponse(payload, { status: 502 }));
     const result = await requestAudit({ url: 'https://fixture-site.dev', share: false }, fetchImpl);
     assert.ok(!result.ok);

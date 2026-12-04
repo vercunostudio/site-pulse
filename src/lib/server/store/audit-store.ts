@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { AuditSnapshot, Metric, SecurityCheck } from '../../contracts';
-import { createRestExecutor, evalResult, type RedisCommand, type RedisExecutor } from './client';
+import { createRestExecutor, evalResult, MAX_SNAPSHOT_BYTES, type RedisCommand, type RedisExecutor } from './client';
 import { StoreError } from './errors';
 import { cacheHmac, createStoreCrypto, hashRequesterIdentity, hostCapHmac, isValidShareId } from './keys';
 import { ADMISSION_SCRIPT, COMMIT_SCRIPT, IP_LIMIT_SCRIPT, RELEASE_SCRIPT, SHARE_SCRIPT } from './scripts';
@@ -16,7 +16,6 @@ export const SHARES_PER_DAY = 100;
 export const LEASE_TTL_SECONDS = 125;
 export const CACHE_TTL_SECONDS = 900; // 15 minutes
 export const SHARE_TTL_SECONDS = 604_800; // seven days
-export const MAX_SNAPSHOT_BYTES = 32 * 1024; // contract payload cap
 
 /** Small buffer so window counters always outlive their window. */
 const TTL_SKEW_SECONDS = 5;
@@ -233,7 +232,7 @@ export function createAuditStore(config: AuditStoreConfig): AuditStore {
 /** Light structural validation when reading stored snapshots (contract shape). */
 function parseStoredSnapshot(stored: unknown): AuditSnapshot | null {
   if (stored === null || stored === undefined) return null;
-  if (typeof stored !== 'string') return null;
+  if (typeof stored !== 'string' || Buffer.byteLength(stored, 'utf8') > MAX_SNAPSHOT_BYTES) return null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(stored);

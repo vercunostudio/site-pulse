@@ -19,10 +19,9 @@ const DOCUMENTED_CODES: readonly AuditErrorCode[] = [
   'PSI_UNAVAILABLE', 'AUDIT_FAILED', 'UPSTREAM_TIMEOUT', 'INTERNAL_ERROR',
 ];
 
-const CLIENT_CODE = 'NETWORK_UNAVAILABLE';
+const CLIENT_CODES = ['NETWORK_UNAVAILABLE', 'CLIENT_TIMEOUT'] as const;
 
-/** Documented codes plus the one client-only state, typed as the UI union. */
-const ALL_CODES: readonly UiFailureCode[] = [...DOCUMENTED_CODES, CLIENT_CODE];
+const ALL_CODES: readonly UiFailureCode[] = [...DOCUMENTED_CODES, ...CLIENT_CODES];
 
 test('every documented API error code has user-facing copy', () => {
   for (const code of ALL_CODES) {
@@ -31,7 +30,7 @@ test('every documented API error code has user-facing copy', () => {
     assert.ok(copy.length >= 12, `copy for ${code} is too thin`);
     assert.ok(/[a-zA-Z]/.test(copy), `copy for ${code} is not readable text`);
   }
-  assert.equal(Object.keys(FAILURE_COPY).length, DOCUMENTED_CODES.length + 1);
+  assert.equal(Object.keys(FAILURE_COPY).length, ALL_CODES.length);
 });
 
 test('failure copy never exposes internal systems, credentials or jargon', () => {

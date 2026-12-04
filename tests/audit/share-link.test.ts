@@ -44,6 +44,7 @@ test('share unavailability copy covers both documented reasons', () => {
   const store = shareUnavailableCopy('store_unavailable');
   assert.match(limited, /share limit/);
   assert.match(store, /temporarily unavailable/);
+  assert.match(store, /could not be confirmed/);
   for (const copy of [limited, store]) {
     assert.match(copy, /report itself is unaffected/);
   }

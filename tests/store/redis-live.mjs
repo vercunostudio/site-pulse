@@ -7,24 +7,19 @@
  * fake-redis.ts only mirrors them. Upstash REST transport itself is verified
  * later at WP09 with an authorized test database.
  *
- * Usage:
- *   REDIS_LIVE_URL=redis://:password@127.0.0.1:16379/0 \
- *     node --import tsx tests/store/redis-live.mjs
- * Exits non-zero if REDIS_LIVE_URL is unset, so it can never run by accident.
+ * Supply REDIS_LIVE_URL for a password-protected disposable loopback Redis 7
+ * and REDIS_LIVE_DISPOSABLE_RUN_ID from INFO server on that instance.
+ * Run: node --import tsx --import ./tests/store/redis-live-loader.mjs tests/store/redis-live.mjs
  */
 import assert from 'node:assert/strict';
 import net from 'node:net';
+import { createRedisHarnessScope, readDisposableRedisTarget, verifyDisposableRedis } from './redis-live-safety.ts';
 
-if (!process.env.REDIS_LIVE_URL) {
-  console.error('redis-live: REDIS_LIVE_URL is required (disposable local Redis only).');
-  process.exit(1);
-}
+const target = readDisposableRedisTarget(process.env);
 
 const { ADMISSION_SCRIPT, COMMIT_SCRIPT, RELEASE_SCRIPT, SHARE_SCRIPT, IP_LIMIT_SCRIPT } =
   await import('../../src/lib/server/store/scripts.ts');
 const { createAuditStore, StoreError } = await import('../../src/lib/server/store/index.ts');
-
-const url = new URL(process.env.REDIS_LIVE_URL);
 
 // --- Minimal binary-safe RESP client (no new dependencies) -------------------
 function createRespClient({ host, port }) {
@@ -32,7 +27,14 @@ function createRespClient({ host, port }) {
   socket.setNoDelay(true);
   const queue = [];
   let buffer = Buffer.alloc(0);
-  socket.on('error', (error) => { for (const entry of queue.splice(0)) entry.reject(error); });
+  let disconnected;
+  function failPending(error) {
+    disconnected = error;
+    for (const entry of queue.splice(0)) entry.reject(error);
+  }
+  socket.setTimeout(5_000, () => socket.destroy(new Error('Local Redis connection timed out.')));
+  socket.on('error', failPending);
+  socket.on('close', () => failPending(new Error('Local Redis connection closed.')));
 
   // Cursor-based RESP reply parser: returns [value, bytesConsumed] or null
   // when more bytes are needed.
@@ -44,7 +46,7 @@ function createRespClient({ host, port }) {
     const head = buffer.subarray(start + 1, lineEnd).toString();
     if (type === '+') return [head, lineEnd + 2];
     if (type === ':') return [Number(head), lineEnd + 2];
-    if (type === '-') throw new Error(head);
+    if (type === '-') return [new Error(head), lineEnd + 2];
     if (type === '$') {
       const length = Number(head);
       if (length === -1) return [null, lineEnd + 2];
@@ -84,7 +86,9 @@ function createRespClient({ host, port }) {
       if (parsed === null) return;
       const [value, consumed] = parsed;
       buffer = buffer.subarray(consumed);
-      queue.shift().resolve(value);
+      const entry = queue.shift();
+      if (value instanceof Error) entry.reject(value);
+      else entry.resolve(value);
     }
   });
 
@@ -104,24 +108,23 @@ function createRespClient({ host, port }) {
       socket.once('error', reject);
     }),
     async run(...args) {
+      if (disconnected) throw disconnected;
       return new Promise((resolve, reject) => {
         queue.push({ resolve, reject });
         socket.write(encode(args));
       });
     },
-    close: () => socket.end(),
+    close: () => socket.destroy(),
   };
 }
 
-const redis = createRespClient({ host: url.hostname, port: Number(url.port) || 6379 });
-await redis.connect();
-if (url.password) await redis.run('AUTH', decodeURIComponent(url.password));
-await redis.run('SELECT', url.pathname.replace('/', '') || '0');
-await redis.run('FLUSHDB');
-const cmd = (...args) => redis.run(...args);
+const redis = createRespClient(target);
+const run = (command) => redis.run(...command);
+const scope = createRedisHarnessScope(run);
+const cmd = (...args) => scope.execute(args);
 
 // --- Scenarios (real EVAL against real redis-server) -------------------------
-const NK = (prefix, id) => `wp05:${prefix}:${id}`;
+const NK = scope.key;
 // Redis GET returns bulk strings; counters need Number() for assertions.
 const getInt = async (key) => {
   const value = await cmd('GET', key);
@@ -154,7 +157,7 @@ check('store rejects a mismatched reply and uses a fresh hostname budget at UTC 
   let corruptReply = true;
   let oldHostKey;
   const store = createAuditStore({
-    namespace: 'wp05-integration',
+    namespace: scope.namespace,
     restUrl: 'https://store-test.invalid',
     restToken: 'offline-store-token',
     hmacSecret: 'disposable-integration-store-secret',
@@ -292,18 +295,35 @@ check('a runtime error inside a script does not roll back earlier writes', async
 // --- Run all scenarios -------------------------------------------------------
 let pass = 0;
 const failures = [];
-for (const { name, fn } of scenarios) {
+const sentinel = createRedisHarnessScope(run);
+const sentinelKey = sentinel.key('sentinel');
+const sentinelValue = sentinel.namespace;
+try {
+  await redis.connect();
+  await verifyDisposableRedis(run, target);
+  assert.equal(await sentinel.execute(['SET', sentinelKey, sentinelValue, 'NX', 'EX', 600]), 'OK');
   try {
-    await fn();
-    pass += 1;
-    console.log(`ok - ${name}`);
-  } catch (error) {
-    failures.push(name);
-    console.log(`NOT OK - ${name}: ${error.message}`);
+    for (const { name, fn } of scenarios) {
+      try {
+        await fn();
+        pass += 1;
+        console.log(`ok - ${name}`);
+      } catch (error) {
+        failures.push(name);
+        console.log(`NOT OK - ${name}: ${error.message}`);
+      }
+    }
+  } finally {
+    await scope.cleanup();
+    assert.equal(await sentinel.execute(['GET', sentinelKey]), sentinelValue);
+    console.log('ok - unrelated sentinel survived test run and cleanup');
+  }
+} finally {
+  try {
+    await sentinel.cleanup();
+  } finally {
+    redis.close();
   }
 }
-
-await cmd('FLUSHDB');
-redis.close();
 console.log(`\nredis-live: ${pass} passed, ${failures.length} failed (real redis-server EVAL)`);
-process.exit(failures.length === 0 ? 0 : 1);
+process.exitCode = failures.length === 0 ? 0 : 1;

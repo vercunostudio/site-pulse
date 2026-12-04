@@ -13,6 +13,7 @@ const LAB_KEYS = ['lcpMs', 'cls', 'tbtMs'] as const;
 const SECURITY_KEYS = ['https', 'strongHsts'] as const;
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const NOT_REPORTED = { status: 'unavailable', reason: 'not_reported' } as const;
+const LEGACY_HSTS_IMPACT = 'Browsers cannot be instructed to require HTTPS on future visits.';
 
 function isMissingReason(value: unknown): value is MissingReason {
   return value === 'not_reported' || value === 'invalid_data' || value === 'not_applicable';
@@ -76,9 +77,17 @@ function readHealth(
       ? { status: 'unavailable', reason: 'insufficient_coverage', coveragePercent }
       : null;
   }
-  return input.status === status && isScore(input.score)
-    ? { status, score: input.score, coveragePercent }
-    : null;
+  if (input.status !== status || !isScore(input.score)) return null;
+
+  // Display categories lost up to half a point before storage. Keep both
+  // rounding boundaries inclusive to tolerate floating-point ties at the source.
+  const lower = available.reduce((sum, { raw, weight }) => sum + Math.max(0, raw - 0.5) * weight, 0);
+  const upper = available.reduce((sum, { raw, weight }) => sum + Math.min(100, raw + 0.5) * weight, 0);
+  const tolerance = 100 * Number.EPSILON;
+  if (input.score < Math.round(lower / coveragePercent - tolerance)
+    || input.score > Math.round(upper / coveragePercent + tolerance)) return null;
+
+  return { status, score: input.score, coveragePercent };
 }
 
 function readRecommendations(input: unknown, security: AuditSnapshot['security']): Recommendation[] | null {
@@ -98,7 +107,9 @@ function readRecommendations(input: unknown, security: AuditSnapshot['security']
       },
     });
     if (!known?.title || item.priority !== known.priority || item.title !== known.title
-      || item.impact !== known.impact || item.action !== known.action) return null;
+      || item.action !== known.action) return null;
+    // Existing reports may carry the exact previous copy. Always emit the current catalog text.
+    if (item.impact !== known.impact && (id !== 'has-hsts' || item.impact !== LEGACY_HSTS_IMPACT)) return null;
     recommendations.set(id, known);
   }
   return [...recommendations.values()];

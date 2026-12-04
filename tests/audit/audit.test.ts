@@ -286,7 +286,12 @@ test('security recommendation text stays tied to the passive checks', () => {
   assert.equal(https.title, 'Insecure requests were detected');
   // A failing has-hsts audit must not be read as a missing header.
   assert.equal(hsts.title, 'Strong HSTS was not detected');
+  assert.match(hsts.impact, /short or incomplete HSTS policy/);
   assert.match(hsts.action, /Strict-Transport-Security/);
+  assert.deepEqual(selectRecommendations({
+    signals: {},
+    security: { https: { status: 'pass' }, strongHsts: { status: 'unavailable', reason: 'not_reported' } },
+  }), []);
 });
 
 test('output is deterministic across repeated builds', () => {
