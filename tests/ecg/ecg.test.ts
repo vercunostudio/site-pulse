@@ -109,6 +109,7 @@ function fixture({ reduced = false, canvasAvailable = true } = {}) {
   let intersectionCallback: ((entries: Array<{isIntersecting: boolean; intersectionRatio: number}>) => void) | undefined;
   let disconnects = 0;
   const heads: Array<[number, number]> = [];
+  const drawTimes: number[] = [];
   const strokes: number[][] = [];
   let path: number[] = [];
 
@@ -119,7 +120,10 @@ function fixture({ reduced = false, canvasAvailable = true } = {}) {
     beginPath() { path = []; },
     moveTo(x: number) { path.push(x); },
     lineTo(x: number) { path.push(x); },
-    arc(x: number, y: number) { heads.push([x, y]); },
+    arc(x: number, y: number) {
+      heads.push([x, y]);
+      drawTimes.push(now);
+    },
     stroke() { strokes.push([...path]); },
     fill() {},
   };
@@ -155,8 +159,15 @@ function fixture({ reduced = false, canvasAvailable = true } = {}) {
   };
   const renderer = mountEcg(canvas as unknown as HTMLCanvasElement);
 
+  function frameAt(time: number) {
+    now = time;
+    const callbacks = [...queue.values()];
+    queue.clear();
+    for (const callback of callbacks) callback(now);
+  }
+
   return {
-    renderer, canvas, heads, strokes,
+    renderer, canvas, heads, drawTimes, strokes, frameAt,
     get queued() { return queue.size; },
     get disconnects() { return disconnects; },
     intersect(ratio: number) {
@@ -175,12 +186,7 @@ function fixture({ reduced = false, canvasAvailable = true } = {}) {
       motion.dispatchEvent(new Event('change'));
     },
     frames(count: number, interval = 1000 / 120) {
-      for (let frame = 0; frame < count; frame++) {
-        now += interval;
-        const callbacks = [...queue.values()];
-        queue.clear();
-        for (const callback of callbacks) callback(now);
-      }
+      for (let frame = 0; frame < count; frame++) frameAt(now + interval);
     },
   };
 }
@@ -208,6 +214,99 @@ test('frame scheduler caps drawing on desktop, mobile and a partly visible hero'
   initial = view.heads.length;
   view.frames(120);
   assert.ok(Math.abs(view.heads.length - initial - 30) <= 1);
+  renderer.dispose();
+});
+
+for (const refreshHz of [60, 90, 120, 144]) {
+  for (const fps of [60, 30]) {
+    test(`paces ${fps} FPS on a stable ${refreshHz} Hz display within refresh quantization`, () => {
+      const view = fixture();
+      if (fps === 30) view.resize(390, 520);
+      const renderer = view.renderer!;
+      renderer.update('idle', false);
+      view.intersect(1);
+
+      const start = view.drawTimes.length;
+      for (let tick = 0; tick < refreshHz * 2; tick++) view.frameAt(tick * 1000 / refreshHz);
+      const draws = view.drawTimes.slice(start);
+      assert.equal(draws.length, fps * 2);
+
+      const refreshesPerDraw = refreshHz / fps;
+      const minimum = Math.floor(refreshesPerDraw);
+      const maximum = Math.ceil(refreshesPerDraw);
+      for (let index = 1; index < draws.length; index++) {
+        const refreshes = Math.round((draws[index] - draws[index - 1]) * refreshHz / 1000);
+        assert.ok(refreshes >= minimum && refreshes <= maximum, `unexpected gap of ${refreshes} refreshes`);
+      }
+      renderer.dispose();
+    });
+  }
+}
+
+test('120 Hz timestamp jitter does not introduce three-refresh gaps and one-refresh catch-ups', () => {
+  const view = fixture();
+  view.renderer!.update('idle', false);
+  view.intersect(1);
+  // At tick 2 the old deadline is missed by 0.9 ms, just beyond its 0.75 ms tolerance.
+  const jitter = [0, 0.4, -0.9, 0, 0.1, -0.5, 0, 0.2];
+  const start = view.drawTimes.length;
+  for (let tick = 0; tick <= 120; tick++) {
+    view.frameAt(tick * 1000 / 120 + jitter[tick % jitter.length]);
+  }
+  const draws = view.drawTimes.slice(start);
+  assert.equal(draws.length, 61);
+  const intervals = draws.slice(1).map((time, index) => time - draws[index]);
+  assert.ok(Math.min(...intervals) >= 15, `shortest draw interval: ${Math.min(...intervals)} ms`);
+  assert.ok(Math.max(...intervals) <= 18, `longest draw interval: ${Math.max(...intervals)} ms`);
+  view.renderer!.dispose();
+});
+
+test('drops missed draws after delayed callbacks and preserves bounded animation time', () => {
+  const view = fixture();
+  const renderer = view.renderer!;
+  const model = createEcgModel();
+  model.setState('running');
+  renderer.update('running', false);
+  view.intersect(1);
+  const start = view.drawTimes.length;
+  const tickMs = 1000 / 120;
+
+  for (const tick of [0, 1, 3, 4, 5, 605, 606, 607]) view.frameAt(tick * tickMs);
+  assert.deepEqual(view.drawTimes.slice(start), [0, 3, 5, 605, 607].map((tick) => tick * tickMs));
+
+  function head() {
+    return [(model.headSample % SWEEP_SAMPLES) * (1440 / SWEEP_SAMPLES),
+      750 * 0.67 - model.valueAt(model.headSample) * 112];
+  }
+  const deltas = [0, 3 * tickMs, 2 * tickMs, 250, 2 * tickMs];
+  for (const [index, delta] of deltas.entries()) {
+    model.advance(delta / 1000);
+    assert.deepEqual(view.heads[start + index], head());
+  }
+  renderer.dispose();
+});
+
+test('an extended pause preserves the ECG head and starts a fresh pacing schedule on resume', () => {
+  const view = fixture();
+  const renderer = view.renderer!;
+  renderer.update('idle', false);
+  view.intersect(1);
+  view.frames(11);
+  const start = view.drawTimes.length;
+  const head = view.heads.at(-1);
+  renderer.update('idle', true);
+  view.frameAt(60_000);
+  assert.equal(view.drawTimes.length, start);
+  assert.equal(view.queued, 0);
+
+  renderer.update('idle', false);
+  view.frameAt(60_010);
+  assert.deepEqual(view.heads.at(-1), head);
+  view.frameAt(60_018);
+  view.frameAt(60_026);
+  assert.deepEqual(view.drawTimes.slice(start), [60_010, 60_026]);
+  assert.notDeepEqual(view.heads.at(-1), head);
+  assert.equal(view.queued, 1);
   renderer.dispose();
 });
 

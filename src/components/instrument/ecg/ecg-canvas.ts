@@ -7,7 +7,6 @@ const MAX_AXIS = 4_096;
 const MOBILE_WIDTH = 640;
 const NARROW_WIDTH = 360;
 const PARTIAL_VISIBILITY = 0.25;
-const FRAME_TOLERANCE_MS = 0.75;
 
 type CanvasSize = { width: number; height: number; pixelWidth: number; pixelHeight: number };
 type Rgb = [number, number, number];
@@ -135,6 +134,9 @@ export function mountEcg(canvas: HTMLCanvasElement) {
   let drawnSize: CanvasSize | null = null;
   let pendingFrame: number | null = null;
   let lastFrame: number | null = null;
+  let lastCallback: number | null = null;
+  let refreshInterval = 0;
+  let frameInterval = 0;
   let nextFrameAt = 0;
   let intersection: number | null = null;
   let paused = true;
@@ -164,12 +166,34 @@ export function mountEcg(canvas: HTMLCanvasElement) {
       return;
     }
 
-    if (lastFrame === null || time + FRAME_TOLERANCE_MS >= nextFrameAt) {
-      const interval = 1000 / (size.width < MOBILE_WIDTH || (intersection ?? 0) < PARTIAL_VISIBILITY ? 30 : 60);
+    const interval = 1000 / (size.width < MOBILE_WIDTH || (intersection ?? 0) < PARTIAL_VISIBILITY ? 30 : 60);
+    if (frameInterval !== interval) {
+      nextFrameAt = lastFrame === null ? time : lastFrame + interval;
+      frameInterval = interval;
+    }
+
+    const callbackGap = lastCallback === null ? 0 : time - lastCallback;
+    lastCallback = time;
+    // A gap past 1.5 refreshes rounds to at least two. Limit its influence
+    // on the estimate so isolated stalls do not resemble a slower display.
+    const refreshLimit = refreshInterval === 0 ? interval : 1.5 * refreshInterval;
+    const missedRefresh = callbackGap > refreshLimit;
+    if (callbackGap > 0) {
+      const sample = Math.min(callbackGap, refreshLimit);
+      refreshInterval += refreshInterval === 0 ? sample : (sample - refreshInterval) / 8;
+    }
+
+    // Use the midpoint to the predicted next refresh. Keeping the deadline
+    // grid lets fractional cadences alternate between whole refresh intervals.
+    const halfRefresh = Math.min(refreshInterval, callbackGap, interval) / 2;
+    if (time + halfRefresh >= nextFrameAt) {
       model.advance(lastFrame === null ? 0 : (time - lastFrame) / 1000);
       lastFrame = time;
-      const missedIntervals = Math.max(0, Math.floor((time - nextFrameAt) / interval));
-      nextFrameAt = nextFrameAt > 0 ? nextFrameAt + (missedIntervals + 1) * interval : time + interval;
+      const lateness = time - nextFrameAt;
+      // After a late draw with a missed refresh, drop the old deadline so the
+      // following draw has a full interval on the new grid.
+      const rebase = lateness >= interval || (missedRefresh && lateness > 0);
+      nextFrameAt = (rebase ? time : nextFrameAt) + interval;
       draw(size);
     }
 
@@ -180,7 +204,9 @@ export function mountEcg(canvas: HTMLCanvasElement) {
     if (pendingFrame !== null) view.cancelAnimationFrame(pendingFrame);
     pendingFrame = null;
     lastFrame = null;
-    nextFrameAt = 0;
+    lastCallback = null;
+    refreshInterval = 0;
+    frameInterval = 0;
   }
 
   function sync() {
