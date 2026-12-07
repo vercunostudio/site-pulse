@@ -22,8 +22,9 @@ export const metadata: Metadata = {
 /**
  * /demo (WP06D): the canonical demo fixture rendered through the same report
  * components as live results, per docs/API_CONTRACTS.md — a local fixture with
- * `source: 'demo'`, no audit endpoint call, and no share IDs. The consultation
- * CTA and a route back to the real form complete the flow.
+ * `source: 'demo'`, no audit endpoint call, and no share IDs. A route back to
+ * the real form completes the flow; the consultation section appears only
+ * when the owner configures `CONSULTATION_URL`.
  */
 export default async function DemoPage() {
   await connection();
@@ -78,7 +79,7 @@ export default async function DemoPage() {
         <ReportMethodology demo />
         <SectionConsultation consultationUrl={consultationUrl} />
       </main>
-      <SiteFooter liveAudits={liveAudits} inDemo />
+      <SiteFooter liveAudits={liveAudits} inDemo consultation={Boolean(consultationUrl)} />
     </>
   );
 }

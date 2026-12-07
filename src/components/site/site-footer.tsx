@@ -11,9 +11,21 @@ const SECTION_LINKS = [
 /**
  * Footer (WP06D.2). Only real destinations: section anchors and the page top.
  * No social links, no testimonials, no statistics — the honest instrument
- * status carries over from the header.
+ * status carries over from the header. `consultation` mirrors whether the
+ * page renders the consultation section; when the commercial section is
+ * hidden, its anchor is hidden with it so no link points at a missing
+ * destination.
  */
-export function SiteFooter({ liveAudits, inDemo = false }: { liveAudits: boolean; inDemo?: boolean }) {
+export function SiteFooter({
+  liveAudits,
+  inDemo = false,
+  consultation = true,
+}: {
+  liveAudits: boolean;
+  inDemo?: boolean;
+  consultation?: boolean;
+}) {
+  const links = SECTION_LINKS.filter((link) => consultation || link.href !== '#consultation');
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
@@ -33,7 +45,7 @@ export function SiteFooter({ liveAudits, inDemo = false }: { liveAudits: boolean
         <nav className={styles.nav} aria-label="Footer">
           <p className={styles.navLabel}>Sections</p>
           <ul className={styles.navList}>
-            {SECTION_LINKS.map((link) => (
+            {links.map((link) => (
               <li key={link.href}>
                 <a className={styles.navLink} href={inDemo && link.href !== '#method' && link.href !== '#consultation' ? '/' + link.href : link.href}>
                   {link.label}

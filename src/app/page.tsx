@@ -40,7 +40,7 @@ export default async function Home() {
         <SectionMethod />
         <SectionConsultation consultationUrl={consultationUrl} />
       </main>
-      <SiteFooter liveAudits={liveAudits} />
+      <SiteFooter liveAudits={liveAudits} consultation={Boolean(consultationUrl)} />
     </>
   );
 }
